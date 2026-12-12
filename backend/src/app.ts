@@ -1,11 +1,14 @@
 import cors from 'cors';
-import express, { Application, Request, Response } from 'express';
+import express, { Application, NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import { verifyDatabaseConnection } from './config/database';
 import { env } from './config/env';
+import { openApiSpec, swaggerServe, swaggerSetup } from './config/swagger';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware';
 import authRoutes from './modules/auth/auth.routes';
+import shopRoutes from './modules/shops/shop.routes';
+import userRoutes from './modules/users/user.routes';
 
 const app: Application = express();
 
@@ -33,7 +36,23 @@ app.get('/api/v1/health', async (_req: Request, res: Response) => {
   }
 });
 
+app.get('/api-docs.json', (_req: Request, res: Response) => {
+  res.status(200).json(openApiSpec);
+});
+
+app.use(
+  '/api-docs',
+  (_req: Request, res: Response, next: NextFunction) => {
+    res.removeHeader('Content-Security-Policy');
+    next();
+  },
+  swaggerServe,
+  swaggerSetup
+);
+
 app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/shops', shopRoutes);
+app.use('/api/v1/users', userRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
