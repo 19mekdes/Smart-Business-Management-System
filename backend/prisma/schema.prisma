@@ -1,7 +1,5 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// Smart Business Management System — Multi-Tenant PostgreSQL Schema (Prisma 7)
+// All tenant-owned data is strictly scoped to a Shop via shopId and composite foreign keys.
 
 generator client {
   provider = "prisma-client"
@@ -10,4 +8,507 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+// ============================================================================
+// Enums
+// ============================================================================
+
+enum ShopStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum UserRole {
+  OWNER
+  MANAGER
+  CASHIER
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum ProductStatus {
+  ACTIVE
+  INACTIVE
+  DISCONTINUED
+}
+
+enum PurchaseStatus {
+  PENDING
+  RECEIVED
+  CANCELLED
+}
+
+enum SaleStatus {
+  COMPLETED
+  PARTIAL
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  MOBILE_MONEY
+}
+
+enum PaymentStatus {
+  COMPLETED
+  PENDING
+  FAILED
+  VOIDED
+}
+
+enum ReturnStatus {
+  PENDING
+  APPROVED
+  COMPLETED
+  REJECTED
+}
+
+enum AlertType {
+  LOW_STOCK
+  OUT_OF_STOCK
+}
+
+enum AlertStatus {
+  ACTIVE
+  ACKNOWLEDGED
+  RESOLVED
+}
+
+// ============================================================================
+// 1. Shop (Tenant Root)
+// ============================================================================
+
+model Shop {
+  id        String     @id @default(uuid()) @db.Uuid
+  shopName  String     @db.VarChar(150)
+  email     String     @unique @db.VarChar(255)
+  phone     String     @db.VarChar(30)
+  address   String?    @db.Text
+  status    ShopStatus @default(ACTIVE)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  users             User[]
+  categories        Category[]
+  products          Product[]
+  suppliers         Supplier[]
+  inventories       Inventory[]
+  purchases         Purchase[]
+  purchaseItems     PurchaseItem[]
+  inventoryBatches  InventoryBatch[]
+  sales             Sale[]
+  saleItems         SaleItem[]
+  batchConsumptions BatchConsumption[]
+  payments          Payment[]
+  returns           Return[]
+  returnItems       ReturnItem[]
+  stockAlerts       StockAlert[]
+  auditLogs         AuditLog[]
+
+  @@map("shops")
+}
+
+// ============================================================================
+// 2. User (Tenant-scoped staff & owners)
+// ============================================================================
+
+model User {
+  id        String     @id @default(uuid()) @db.Uuid
+  shopId    String     @db.Uuid
+  fullName  String     @db.VarChar(150)
+  email     String     @unique @db.VarChar(255)
+  password  String     @db.VarChar(255)
+  phone     String?    @db.VarChar(30)
+  role      UserRole   @default(CASHIER)
+  status    UserStatus @default(ACTIVE)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  shop      Shop       @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  purchases Purchase[]
+  sales     Sale[]
+  returns   Return[]
+  auditLogs AuditLog[]
+
+  @@unique([id, shopId])
+  @@index([shopId, role])
+  @@index([shopId, status])
+  @@map("users")
+}
+
+// ============================================================================
+// 3. Category
+// ============================================================================
+
+model Category {
+  id          String   @id @default(uuid()) @db.Uuid
+  shopId      String   @db.Uuid
+  name        String   @db.VarChar(100)
+  description String?  @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  shop     Shop      @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  products Product[]
+
+  @@unique([id, shopId])
+  @@unique([shopId, name])
+  @@index([shopId])
+  @@map("categories")
+}
+
+// ============================================================================
+// 4. Product
+// ============================================================================
+
+model Product {
+  id           String        @id @default(uuid()) @db.Uuid
+  shopId       String        @db.Uuid
+  categoryId   String        @db.Uuid
+  name         String        @db.VarChar(150)
+  sku          String        @db.VarChar(64)
+  description  String?       @db.Text
+  unit         String        @default("pcs") @db.VarChar(30)
+  sellingPrice Decimal       @db.Decimal(12, 2)
+  minimumStock Int           @default(0)
+  status       ProductStatus @default(ACTIVE)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  shop             Shop             @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  category         Category         @relation(fields: [categoryId, shopId], references: [id, shopId], onDelete: Restrict)
+  inventory        Inventory?
+  purchaseItems    PurchaseItem[]
+  inventoryBatches InventoryBatch[]
+  saleItems        SaleItem[]
+  returnItems      ReturnItem[]
+  stockAlerts      StockAlert[]
+
+  @@unique([id, shopId])
+  @@unique([shopId, sku])
+  @@index([shopId, categoryId])
+  @@index([shopId, name])
+  @@index([shopId, status])
+  @@map("products")
+}
+
+// ============================================================================
+// 5. Supplier
+// ============================================================================
+
+model Supplier {
+  id            String   @id @default(uuid()) @db.Uuid
+  shopId        String   @db.Uuid
+  name          String   @db.VarChar(150)
+  contactPerson String?  @db.VarChar(150)
+  phone         String   @db.VarChar(30)
+  email         String?  @db.VarChar(255)
+  address       String?  @db.Text
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  shop      Shop       @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  purchases Purchase[]
+
+  @@unique([id, shopId])
+  @@index([shopId, name])
+  @@map("suppliers")
+}
+
+// ============================================================================
+// 6. Inventory (Current stock summary per product)
+// ============================================================================
+
+model Inventory {
+  id        String   @id @default(uuid()) @db.Uuid
+  shopId    String   @db.Uuid
+  productId String   @unique @db.Uuid
+  quantity  Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  shop    Shop    @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  product Product @relation(fields: [productId, shopId], references: [id, shopId], onDelete: Restrict)
+
+  @@unique([productId, shopId])
+  @@index([shopId, quantity])
+  @@map("inventories")
+}
+
+// ============================================================================
+// 7. Purchase
+// ============================================================================
+
+model Purchase {
+  id           String         @id @default(uuid()) @db.Uuid
+  shopId       String         @db.Uuid
+  supplierId   String         @db.Uuid
+  userId       String         @db.Uuid
+  purchaseDate DateTime       @default(now())
+  totalAmount  Decimal        @db.Decimal(12, 2)
+  status       PurchaseStatus @default(RECEIVED)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  shop     Shop           @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  supplier Supplier       @relation(fields: [supplierId, shopId], references: [id, shopId], onDelete: Restrict)
+  user     User           @relation(fields: [userId, shopId], references: [id, shopId], onDelete: Restrict)
+  items    PurchaseItem[]
+
+  @@unique([id, shopId])
+  @@index([shopId, purchaseDate])
+  @@index([shopId, supplierId])
+  @@index([shopId, userId])
+  @@map("purchases")
+}
+
+// ============================================================================
+// 8. PurchaseItem
+// ============================================================================
+
+model PurchaseItem {
+  id         String  @id @default(uuid()) @db.Uuid
+  shopId     String  @db.Uuid
+  purchaseId String  @db.Uuid
+  productId  String  @db.Uuid
+  quantity   Int
+  unitCost   Decimal @db.Decimal(12, 2)
+  subtotal   Decimal @db.Decimal(12, 2)
+
+  shop           Shop            @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  purchase       Purchase        @relation(fields: [purchaseId, shopId], references: [id, shopId], onDelete: Cascade)
+  product        Product         @relation(fields: [productId, shopId], references: [id, shopId], onDelete: Restrict)
+  inventoryBatch InventoryBatch?
+
+  @@unique([id, shopId])
+  @@index([shopId, purchaseId])
+  @@index([shopId, productId])
+  @@map("purchase_items")
+}
+
+// ============================================================================
+// 9. InventoryBatch (FIFO Costing Layers)
+// ============================================================================
+
+model InventoryBatch {
+  id                String   @id @default(uuid()) @db.Uuid
+  shopId            String   @db.Uuid
+  productId         String   @db.Uuid
+  purchaseItemId    String   @unique @db.Uuid
+  quantityReceived  Int
+  remainingQuantity Int
+  unitCost          Decimal  @db.Decimal(12, 2)
+  receivedAt        DateTime @default(now())
+
+  shop              Shop               @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  product           Product            @relation(fields: [productId, shopId], references: [id, shopId], onDelete: Restrict)
+  purchaseItem      PurchaseItem       @relation(fields: [purchaseItemId, shopId], references: [id, shopId], onDelete: Restrict)
+  batchConsumptions BatchConsumption[]
+
+  @@unique([id, shopId])
+  @@unique([purchaseItemId, shopId])
+  @@index([shopId, productId, receivedAt])
+  @@index([shopId, productId, remainingQuantity])
+  @@map("inventory_batches")
+}
+
+// ============================================================================
+// 10. Sale
+// ============================================================================
+
+model Sale {
+  id          String     @id @default(uuid()) @db.Uuid
+  shopId      String     @db.Uuid
+  userId      String     @db.Uuid
+  saleNumber  String     @db.VarChar(50)
+  saleDate    DateTime   @default(now())
+  subtotal    Decimal    @db.Decimal(12, 2)
+  discount    Decimal    @default(0) @db.Decimal(12, 2)
+  totalAmount Decimal    @db.Decimal(12, 2)
+  status      SaleStatus @default(COMPLETED)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  shop     Shop       @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  user     User       @relation(fields: [userId, shopId], references: [id, shopId], onDelete: Restrict)
+  items    SaleItem[]
+  payments Payment[]
+  returns  Return[]
+
+  @@unique([id, shopId])
+  @@unique([shopId, saleNumber])
+  @@index([shopId, saleDate])
+  @@index([shopId, userId])
+  @@index([shopId, status])
+  @@map("sales")
+}
+
+// ============================================================================
+// 11. SaleItem
+// ============================================================================
+
+model SaleItem {
+  id        String  @id @default(uuid()) @db.Uuid
+  shopId    String  @db.Uuid
+  saleId    String  @db.Uuid
+  productId String  @db.Uuid
+  quantity  Int
+  unitPrice Decimal @db.Decimal(12, 2)
+  subtotal  Decimal @db.Decimal(12, 2)
+
+  shop              Shop               @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  sale              Sale               @relation(fields: [saleId, shopId], references: [id, shopId], onDelete: Cascade)
+  product           Product            @relation(fields: [productId, shopId], references: [id, shopId], onDelete: Restrict)
+  batchConsumptions BatchConsumption[]
+
+  @@unique([id, shopId])
+  @@index([shopId, saleId])
+  @@index([shopId, productId])
+  @@map("sale_items")
+}
+
+// ============================================================================
+// 12. BatchConsumption (FIFO Audit & COGS Mapping)
+// ============================================================================
+
+model BatchConsumption {
+  id               String  @id @default(uuid()) @db.Uuid
+  shopId           String  @db.Uuid
+  saleItemId       String  @db.Uuid
+  inventoryBatchId String  @db.Uuid
+  quantityConsumed Int
+  unitCost         Decimal @db.Decimal(12, 2)
+
+  shop           Shop           @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  saleItem       SaleItem       @relation(fields: [saleItemId, shopId], references: [id, shopId], onDelete: Cascade)
+  inventoryBatch InventoryBatch @relation(fields: [inventoryBatchId, shopId], references: [id, shopId], onDelete: Restrict)
+
+  @@index([shopId, saleItemId])
+  @@index([shopId, inventoryBatchId])
+  @@map("batch_consumptions")
+}
+
+// ============================================================================
+// 13. Payment
+// ============================================================================
+
+model Payment {
+  id              String        @id @default(uuid()) @db.Uuid
+  shopId          String        @db.Uuid
+  saleId          String        @db.Uuid
+  amount          Decimal       @db.Decimal(12, 2)
+  paymentMethod   PaymentMethod
+  paymentDate     DateTime      @default(now())
+  referenceNumber String?       @db.VarChar(100)
+  status          PaymentStatus @default(COMPLETED)
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  sale Sale @relation(fields: [saleId, shopId], references: [id, shopId], onDelete: Cascade)
+
+  @@index([shopId, saleId])
+  @@index([shopId, paymentDate])
+  @@index([shopId, paymentMethod])
+  @@map("payments")
+}
+
+// ============================================================================
+// 14. Return
+// ============================================================================
+
+model Return {
+  id          String       @id @default(uuid()) @db.Uuid
+  shopId      String       @db.Uuid
+  saleId      String       @db.Uuid
+  userId      String       @db.Uuid
+  returnDate  DateTime     @default(now())
+  reason      String       @db.Text
+  totalRefund Decimal      @db.Decimal(12, 2)
+  status      ReturnStatus @default(COMPLETED)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  shop  Shop         @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  sale  Sale         @relation(fields: [saleId, shopId], references: [id, shopId], onDelete: Restrict)
+  user  User         @relation(fields: [userId, shopId], references: [id, shopId], onDelete: Restrict)
+  items ReturnItem[]
+
+  @@unique([id, shopId])
+  @@index([shopId, returnDate])
+  @@index([shopId, saleId])
+  @@index([shopId, userId])
+  @@map("returns")
+}
+
+// ============================================================================
+// 15. ReturnItem
+// ============================================================================
+
+model ReturnItem {
+  id        String  @id @default(uuid()) @db.Uuid
+  shopId    String  @db.Uuid
+  returnId  String  @db.Uuid
+  productId String  @db.Uuid
+  quantity  Int
+  unitPrice Decimal @db.Decimal(12, 2)
+  subtotal  Decimal @db.Decimal(12, 2)
+  restock   Boolean @default(true)
+
+  shop    Shop    @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  return  Return  @relation(fields: [returnId, shopId], references: [id, shopId], onDelete: Cascade)
+  product Product @relation(fields: [productId, shopId], references: [id, shopId], onDelete: Restrict)
+
+  @@index([shopId, returnId])
+  @@index([shopId, productId])
+  @@map("return_items")
+}
+
+// ============================================================================
+// 16. StockAlert
+// ============================================================================
+
+model StockAlert {
+  id         String      @id @default(uuid()) @db.Uuid
+  shopId     String      @db.Uuid
+  productId  String      @db.Uuid
+  alertType  AlertType
+  message    String      @db.Text
+  status     AlertStatus @default(ACTIVE)
+  createdAt  DateTime    @default(now())
+  resolvedAt DateTime?
+
+  shop    Shop    @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  product Product @relation(fields: [productId, shopId], references: [id, shopId], onDelete: Cascade)
+
+  @@index([shopId, status, createdAt])
+  @@index([shopId, productId, status])
+  @@map("stock_alerts")
+}
+
+// ============================================================================
+// 17. AuditLog
+// ============================================================================
+
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  shopId      String   @db.Uuid
+  userId      String   @db.Uuid
+  action      String   @db.VarChar(100)
+  entity      String   @db.VarChar(100)
+  entityId    String   @db.VarChar(100)
+  description String?  @db.Text
+  createdAt   DateTime @default(now())
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  user User @relation(fields: [userId, shopId], references: [id, shopId], onDelete: Restrict)
+
+  @@index([shopId, createdAt])
+  @@index([shopId, entity, entityId])
+  @@index([shopId, userId])
+  @@map("audit_logs")
 }
