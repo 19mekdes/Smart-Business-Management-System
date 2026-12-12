@@ -1,0 +1,467 @@
+{
+  "info": {
+    "name": "Smart Business Management System - Authentication",
+    "_postman_id": "a4f3f6a8-19d0-4f7c-b34d-202612120001",
+    "description": "Authentication and multi-tenant isolation test collection for Smart Business Management System (Shop Registration, Login, and Current User APIs).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000",
+      "type": "string"
+    },
+    {
+      "key": "ownerToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "shopId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "shopOneId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "shopTwoToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "shopTwoId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Database is connected', function () {",
+              "  const res = pm.response.json();",
+              "  pm.expect(res.status).to.eql('ok');",
+              "  pm.expect(res.database).to.eql('connected');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/health",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "health"]
+        }
+      }
+    },
+    {
+      "name": "Register Shop Owner",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201 Created', function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "const res = pm.response.json();",
+              "pm.test('Response contains token, OWNER user, and shop without password hash', function () {",
+              "  pm.expect(res.success).to.eql(true);",
+              "  pm.expect(res.data.token).to.be.a('string').and.not.be.empty;",
+              "  pm.expect(res.data.user.role).to.eql('OWNER');",
+              "  pm.expect(res.data.user).to.not.have.property('password');",
+              "  pm.expect(res.data.shop.id).to.eql(res.data.user.shopId);",
+              "});",
+              "if (res.data && res.data.token) {",
+              "  pm.collectionVariables.set('ownerToken', res.data.token);",
+              "  pm.collectionVariables.set('shopId', res.data.shop.id);",
+              "  pm.collectionVariables.set('shopOneId', res.data.shop.id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"shopName\": \"Mekdes Mini Market\",\n  \"ownerName\": \"Abebe Kebede\",\n  \"email\": \"owner@example.com\",\n  \"password\": \"StrongPassword123\",\n  \"phone\": \"0912345678\",\n  \"address\": \"Bahir Dar, Ethiopia\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/auth/register",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "auth", "register"]
+        }
+      }
+    },
+    {
+      "name": "Login Owner",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "const res = pm.response.json();",
+              "pm.test('Login returns JWT and safe user/shop payload', function () {",
+              "  pm.expect(res.success).to.eql(true);",
+              "  pm.expect(res.data.token).to.be.a('string').and.not.be.empty;",
+              "  pm.expect(res.data.user).to.not.have.property('password');",
+              "  pm.expect(res.data.user.role).to.eql('OWNER');",
+              "});",
+              "if (res.data && res.data.token) {",
+              "  pm.collectionVariables.set('ownerToken', res.data.token);",
+              "  pm.collectionVariables.set('shopId', res.data.shop.id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"owner@example.com\",\n  \"password\": \"StrongPassword123\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/auth/login",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "auth", "login"]
+        }
+      }
+    },
+    {
+      "name": "Get Current User",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Returns authenticated user and matching shopId without password', function () {",
+              "  const res = pm.response.json();",
+              "  pm.expect(res.success).to.eql(true);",
+              "  pm.expect(res.data.user.email).to.eql('owner@example.com');",
+              "  pm.expect(res.data.user.shopId).to.eql(pm.collectionVariables.get('shopId'));",
+              "  pm.expect(res.data.shop.id).to.eql(pm.collectionVariables.get('shopId'));",
+              "  pm.expect(res.data.user).to.not.have.property('password');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/auth/me",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "auth", "me"]
+        }
+      }
+    },
+    {
+      "name": "Register with duplicate email",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 409 Conflict', function () {",
+              "  pm.response.to.have.status(409);",
+              "});",
+              "pm.test('Duplicate email is rejected', function () {",
+              "  const res = pm.response.json();",
+              "  pm.expect(res.success).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"shopName\": \"Duplicate Email Shop\",\n  \"ownerName\": \"Abebe Kebede\",\n  \"email\": \"owner@example.com\",\n  \"password\": \"StrongPassword123\",\n  \"phone\": \"0912345678\",\n  \"address\": \"Bahir Dar, Ethiopia\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/auth/register",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "auth", "register"]
+        }
+      }
+    },
+    {
+      "name": "Login with incorrect password",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 401 Unauthorized', function () {",
+              "  pm.response.to.have.status(401);",
+              "});",
+              "pm.test('Generic invalid credentials error returned', function () {",
+              "  const res = pm.response.json();",
+              "  pm.expect(res.success).to.eql(false);",
+              "  pm.expect(res.message).to.eql('Invalid email or password.');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"owner@example.com\",\n  \"password\": \"WrongPassword123\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/auth/login",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "auth", "login"]
+        }
+      }
+    },
+    {
+      "name": "Register with invalid email",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400 Bad Request', function () {",
+              "  pm.response.to.have.status(400);",
+              "});",
+              "pm.test('Validation error returned for invalid email', function () {",
+              "  const res = pm.response.json();",
+              "  pm.expect(res.success).to.eql(false);",
+              "  pm.expect(res.errors).to.be.an('array').and.not.be.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"shopName\": \"Invalid Email Shop\",\n  \"ownerName\": \"Abebe Kebede\",\n  \"email\": \"not-an-email\",\n  \"password\": \"StrongPassword123\",\n  \"phone\": \"0912345678\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/auth/register",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "auth", "register"]
+        }
+      }
+    },
+    {
+      "name": "Access /auth/me without token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 401 Unauthorized', function () {",
+              "  pm.response.to.have.status(401);",
+              "});",
+              "pm.test('Unauthorized response returned', function () {",
+              "  const res = pm.response.json();",
+              "  pm.expect(res.success).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/auth/me",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "auth", "me"]
+        }
+      }
+    },
+    {
+      "name": "Access /auth/me with invalid token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 401 Unauthorized', function () {",
+              "  pm.response.to.have.status(401);",
+              "});",
+              "pm.test('Invalid token rejected', function () {",
+              "  const res = pm.response.json();",
+              "  pm.expect(res.success).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer invalid.jwt.token"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/auth/me",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "auth", "me"]
+        }
+      }
+    },
+    {
+      "name": "Register a second independent shop",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201 Created', function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "const res = pm.response.json();",
+              "pm.test('Second shop receives a different shopId', function () {",
+              "  pm.expect(res.success).to.eql(true);",
+              "  pm.expect(res.data.user.role).to.eql('OWNER');",
+              "  pm.expect(res.data.shop.id).to.not.eql(pm.collectionVariables.get('shopOneId'));",
+              "});",
+              "if (res.data && res.data.token) {",
+              "  pm.collectionVariables.set('shopTwoToken', res.data.token);",
+              "  pm.collectionVariables.set('shopTwoId', res.data.shop.id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"shopName\": \"Tana Tech Store\",\n  \"ownerName\": \"Tigist Alemu\",\n  \"email\": \"owner2@example.com\",\n  \"password\": \"StrongPassword456\",\n  \"phone\": \"0911223344\",\n  \"address\": \"Addis Ababa, Ethiopia\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/auth/register",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "auth", "register"]
+        }
+      }
+    },
+    {
+      "name": "Verify Second Shop Isolation on /auth/me",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Second owner only accesses their own shop despite query shopId', function () {",
+              "  const res = pm.response.json();",
+              "  pm.expect(res.data.user.email).to.eql('owner2@example.com');",
+              "  pm.expect(res.data.shop.id).to.eql(pm.collectionVariables.get('shopTwoId'));",
+              "  pm.expect(res.data.shop.id).to.not.eql(pm.collectionVariables.get('shopOneId'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{shopTwoToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/auth/me?shopId={{shopOneId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "auth", "me"],
+          "query": [
+            {
+              "key": "shopId",
+              "value": "{{shopOneId}}"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
