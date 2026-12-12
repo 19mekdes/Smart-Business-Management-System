@@ -15,7 +15,8 @@
     { "name": "Health", "description": "Service and database health checks" },
     { "name": "Authentication", "description": "Shop registration, login, and current user profile" },
     { "name": "Shops", "description": "Tenant-scoped shop profile management" },
-    { "name": "Users", "description": "Tenant-scoped employee management (OWNER and MANAGER)" }
+    { "name": "Users", "description": "Tenant-scoped employee management (OWNER and MANAGER)" },
+    { "name": "Categories", "description": "Tenant-scoped product category management" }
   ],
   "components": {
     "securitySchemes": {
@@ -102,6 +103,34 @@
         "additionalProperties": false,
         "properties": {
           "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE"], "example": "INACTIVE" }
+        }
+      },
+      "Category": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid", "example": "5b7c1a2e-8f4d-4d62-a2c1-7c90e8e44110" },
+          "shopId": { "type": "string", "format": "uuid", "example": "8a4e93c4-5d27-4e7a-9b81-2f18a91a45c1" },
+          "name": { "type": "string", "example": "Beverages" },
+          "description": { "type": "string", "nullable": true, "example": "Soft drinks, bottled water, and juices" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "CreateCategoryRequest": {
+        "type": "object",
+        "required": ["name"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 100, "example": "Beverages" },
+          "description": { "type": "string", "nullable": true, "maxLength": 1000, "example": "Soft drinks, bottled water, and juices" }
+        }
+      },
+      "UpdateCategoryRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 100, "example": "Cold Beverages" },
+          "description": { "type": "string", "nullable": true, "maxLength": 1000, "example": "Chilled soft drinks and bottled water" }
         }
       },
       "ErrorResponse": {
@@ -603,6 +632,228 @@
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/categories": {
+      "post": {
+        "tags": ["Categories"],
+        "summary": "Create a new product category in the authenticated shop",
+        "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER. Category name must be unique within the shop.",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateCategoryRequest" },
+              "example": {
+                "name": "Beverages",
+                "description": "Soft drinks, bottled water, and juices"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Category created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Category created successfully." },
+                    "data": { "$ref": "#/components/schemas/Category" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      },
+      "get": {
+        "tags": ["Categories"],
+        "summary": "List categories belonging to the authenticated shop",
+        "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER, CASHIER. Supports pagination and optional search.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": { "type": "integer", "minimum": 1, "default": 1 },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 },
+            "example": 20
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Search by category name or description (case-insensitive)",
+            "schema": { "type": "string" },
+            "example": "Beverages"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Categories retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Categories retrieved successfully." },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "categories": {
+                          "type": "array",
+                          "items": { "$ref": "#/components/schemas/Category" }
+                        },
+                        "pagination": { "$ref": "#/components/schemas/PaginationMeta" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/categories/{id}": {
+      "get": {
+        "tags": ["Categories"],
+        "summary": "Get a category by ID within the authenticated shop",
+        "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER, CASHIER. Returns 404 if the category does not belong to the authenticated shop.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" },
+            "example": "5b7c1a2e-8f4d-4d62-a2c1-7c90e8e44110"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Category retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Category retrieved successfully." },
+                    "data": { "$ref": "#/components/schemas/Category" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      },
+      "put": {
+        "tags": ["Categories"],
+        "summary": "Update a category in the authenticated shop",
+        "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER. Rejects duplicate names within the same shop.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" },
+            "example": "5b7c1a2e-8f4d-4d62-a2c1-7c90e8e44110"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateCategoryRequest" },
+              "example": {
+                "name": "Cold Beverages",
+                "description": "Chilled soft drinks and bottled water"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Category updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Category updated successfully." },
+                    "data": { "$ref": "#/components/schemas/Category" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      },
+      "delete": {
+        "tags": ["Categories"],
+        "summary": "Delete a category without associated products",
+        "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER. Returns 409 Conflict if one or more products reference this category.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" },
+            "example": "5b7c1a2e-8f4d-4d62-a2c1-7c90e8e44110"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Category deleted successfully",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": true,
+                  "message": "Category deleted successfully."
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
           "500": { "$ref": "#/components/responses/InternalServerError" }
         }
       }

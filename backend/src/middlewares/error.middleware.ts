@@ -56,6 +56,14 @@ export function errorHandler(
       return;
     }
 
+    if (err.code === 'P2003') {
+      res.status(409).json({
+        success: false,
+        message: 'Operation conflicts with related records.',
+      });
+      return;
+    }
+
     if (err.code === 'P2025') {
       res.status(404).json({
         success: false,
