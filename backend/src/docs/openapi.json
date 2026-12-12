@@ -16,7 +16,8 @@
     { "name": "Authentication", "description": "Shop registration, login, and current user profile" },
     { "name": "Shops", "description": "Tenant-scoped shop profile management" },
     { "name": "Users", "description": "Tenant-scoped employee management (OWNER and MANAGER)" },
-    { "name": "Categories", "description": "Tenant-scoped product category management" }
+    { "name": "Categories", "description": "Tenant-scoped product category management" },
+    { "name": "Products", "description": "Tenant-scoped product catalog management" }
   ],
   "components": {
     "securitySchemes": {
@@ -131,6 +132,73 @@
         "properties": {
           "name": { "type": "string", "minLength": 1, "maxLength": 100, "example": "Cold Beverages" },
           "description": { "type": "string", "nullable": true, "maxLength": 1000, "example": "Chilled soft drinks and bottled water" }
+        }
+      },
+      "ProductCategorySummary": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid", "example": "5b7c1a2e-8f4d-4d62-a2c1-7c90e8e44110" },
+          "name": { "type": "string", "example": "Beverages" }
+        }
+      },
+      "Product": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid", "example": "9c21d4f0-1a3b-4d91-9a14-1f45c7d82311" },
+          "shopId": { "type": "string", "format": "uuid", "example": "8a4e93c4-5d27-4e7a-9b81-2f18a91a45c1" },
+          "categoryId": { "type": "string", "format": "uuid", "example": "5b7c1a2e-8f4d-4d62-a2c1-7c90e8e44110" },
+          "category": { "$ref": "#/components/schemas/ProductCategorySummary" },
+          "name": { "type": "string", "example": "Fresh Milk 1L" },
+          "sku": { "type": "string", "example": "SM-DAI-001" },
+          "barcode": { "type": "string", "nullable": true, "example": "6291000012345" },
+          "description": { "type": "string", "nullable": true, "example": "Pasteurized whole milk 1 liter carton" },
+          "unit": { "type": "string", "example": "carton" },
+          "purchasePrice": { "type": "number", "format": "double", "example": 55.0 },
+          "sellingPrice": { "type": "number", "format": "double", "example": 75.0 },
+          "minimumStock": { "type": "integer", "example": 10 },
+          "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE", "DISCONTINUED"], "example": "ACTIVE" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "CreateProductRequest": {
+        "type": "object",
+        "required": ["categoryId", "name", "sku", "sellingPrice"],
+        "additionalProperties": false,
+        "properties": {
+          "categoryId": { "type": "string", "format": "uuid", "example": "5b7c1a2e-8f4d-4d62-a2c1-7c90e8e44110" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 150, "example": "Fresh Milk 1L" },
+          "sku": { "type": "string", "minLength": 1, "maxLength": 64, "example": "SM-DAI-001" },
+          "barcode": { "type": "string", "nullable": true, "maxLength": 64, "example": "6291000012345" },
+          "description": { "type": "string", "nullable": true, "maxLength": 2000, "example": "Pasteurized whole milk 1 liter carton" },
+          "unit": { "type": "string", "minLength": 1, "maxLength": 30, "default": "pcs", "example": "carton" },
+          "purchasePrice": { "type": "number", "minimum": 0, "default": 0, "example": 55.0 },
+          "sellingPrice": { "type": "number", "exclusiveMinimum": 0, "example": 75.0 },
+          "minimumStock": { "type": "integer", "minimum": 0, "default": 0, "example": 10 },
+          "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE"], "default": "ACTIVE" }
+        }
+      },
+      "UpdateProductRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "categoryId": { "type": "string", "format": "uuid" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 150, "example": "Fresh Whole Milk 1L" },
+          "sku": { "type": "string", "minLength": 1, "maxLength": 64, "example": "SM-DAI-001" },
+          "barcode": { "type": "string", "nullable": true, "maxLength": 64 },
+          "description": { "type": "string", "nullable": true, "maxLength": 2000 },
+          "unit": { "type": "string", "minLength": 1, "maxLength": 30 },
+          "purchasePrice": { "type": "number", "minimum": 0, "example": 58.0 },
+          "sellingPrice": { "type": "number", "exclusiveMinimum": 0, "example": 80.0 },
+          "minimumStock": { "type": "integer", "minimum": 0, "example": 12 }
+        }
+      },
+      "UpdateProductStatusRequest": {
+        "type": "object",
+        "required": ["status"],
+        "additionalProperties": false,
+        "properties": {
+          "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE"], "example": "INACTIVE" }
         }
       },
       "ErrorResponse": {
@@ -854,6 +922,250 @@
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/NotFound" },
           "409": { "$ref": "#/components/responses/Conflict" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/products": {
+      "post": {
+        "tags": ["Products"],
+        "summary": "Create a new product in the authenticated shop",
+        "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER. Validates category ownership within the authenticated shop and enforces unique SKU per shop. Does not create or modify inventory quantities.",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateProductRequest" },
+              "example": {
+                "categoryId": "5b7c1a2e-8f4d-4d62-a2c1-7c90e8e44110",
+                "name": "Fresh Milk 1L",
+                "sku": "SM-DAI-001",
+                "barcode": "6291000012345",
+                "description": "Pasteurized whole milk 1 liter carton",
+                "unit": "carton",
+                "purchasePrice": 55,
+                "sellingPrice": 75,
+                "minimumStock": 10
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Product created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Product created successfully." },
+                    "data": { "$ref": "#/components/schemas/Product" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      },
+      "get": {
+        "tags": ["Products"],
+        "summary": "List products belonging to the authenticated shop",
+        "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER, CASHIER. Supports pagination, search (name, SKU, barcode), categoryId/status filtering, and sorting.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 }, "example": 1 },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 }, "example": 10 },
+          { "name": "search", "in": "query", "description": "Search by product name, SKU, or barcode", "schema": { "type": "string" }, "example": "Milk" },
+          { "name": "categoryId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["ACTIVE", "INACTIVE", "DISCONTINUED"] }, "example": "ACTIVE" },
+          { "name": "sortBy", "in": "query", "schema": { "type": "string", "enum": ["name", "createdAt", "sellingPrice"], "default": "createdAt" }, "example": "name" },
+          { "name": "order", "in": "query", "schema": { "type": "string", "enum": ["asc", "desc"], "default": "desc" }, "example": "asc" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Products retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Products retrieved successfully." },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "products": {
+                          "type": "array",
+                          "items": { "$ref": "#/components/schemas/Product" }
+                        },
+                        "pagination": { "$ref": "#/components/schemas/PaginationMeta" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/products/{id}": {
+      "get": {
+        "tags": ["Products"],
+        "summary": "Get product details by ID within the authenticated shop",
+        "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER, CASHIER. Returns 404 if the product does not belong to the authenticated shop.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Product retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Product retrieved successfully." },
+                    "data": { "$ref": "#/components/schemas/Product" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      },
+      "put": {
+        "tags": ["Products"],
+        "summary": "Update a product in the authenticated shop",
+        "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER. Validates category ownership and SKU uniqueness within the shop.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateProductRequest" },
+              "example": {
+                "name": "Fresh Whole Milk 1L",
+                "purchasePrice": 58,
+                "sellingPrice": 80,
+                "minimumStock": 12
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Product updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Product updated successfully." },
+                    "data": { "$ref": "#/components/schemas/Product" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      },
+      "delete": {
+        "tags": ["Products"],
+        "summary": "Delete a product without inventory or transactional dependencies",
+        "description": "Requires JWT Bearer authentication. Allowed role: OWNER only. Returns 409 Conflict if the product has inventory, purchase, batch, sale, or return records.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Product deleted successfully",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": true,
+                  "message": "Product deleted successfully."
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/products/{id}/status": {
+      "patch": {
+        "tags": ["Products"],
+        "summary": "Activate or deactivate a product",
+        "description": "Requires JWT Bearer authentication. Allowed role: OWNER only.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateProductStatusRequest" },
+              "example": { "status": "INACTIVE" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Product status updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Product status updated to INACTIVE." },
+                    "data": { "$ref": "#/components/schemas/Product" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
           "500": { "$ref": "#/components/responses/InternalServerError" }
         }
       }
