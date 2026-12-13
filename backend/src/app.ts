@@ -8,6 +8,7 @@ import { openApiSpec, swaggerServe, swaggerSetup } from './config/swagger';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware';
 import authRoutes from './modules/auth/auth.routes';
 import categoryRoutes from './modules/categories/category.routes';
+import inventoryRoutes from './modules/inventory/inventory.routes';
 import productRoutes from './modules/products/product.routes';
 import purchaseRoutes from './modules/purchases/purchase.routes';
 import shopRoutes from './modules/shops/shop.routes';
@@ -61,6 +62,7 @@ app.use('/api/v1/categories', categoryRoutes);
 app.use('/api/v1/products', productRoutes);
 app.use('/api/v1/suppliers', supplierRoutes);
 app.use('/api/v1/purchases', purchaseRoutes);
+app.use('/api/v1/inventory', inventoryRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

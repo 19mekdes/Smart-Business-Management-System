@@ -1,5 +1,6 @@
 import { prisma } from '../../config/database';
 import {
+  InventoryMovementType,
   Prisma,
   ProductStatus,
   PurchaseStatus,
@@ -653,7 +654,7 @@ export async function receivePurchase(
         },
       });
 
-      await tx.inventory.upsert({
+      const updatedInventory = await tx.inventory.upsert({
         where: {
           productId_shopId: {
             productId: item.productId,
@@ -669,6 +670,24 @@ export async function receivePurchase(
           quantity: {
             increment: item.quantity,
           },
+        },
+        select: {
+          quantity: true,
+        },
+      });
+
+      await tx.inventoryMovement.create({
+        data: {
+          shopId,
+          productId: item.productId,
+          userId: actorUserId,
+          movementType: InventoryMovementType.PURCHASE_RECEIVED,
+          quantityChange: item.quantity,
+          previousQuantity: updatedInventory.quantity - item.quantity,
+          newQuantity: updatedInventory.quantity,
+          referenceId: purchase.id,
+          notes: `Received via purchase ${purchase.referenceNumber ?? purchase.id}`,
+          movementDate: receiveTime,
         },
       });
     }

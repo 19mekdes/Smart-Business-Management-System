@@ -87,6 +87,13 @@ enum AlertStatus {
   RESOLVED
 }
 
+enum InventoryMovementType {
+  PURCHASE_RECEIVED
+  SALE
+  RETURN
+  ADJUSTMENT
+}
+
 // ============================================================================
 // 1. Shop (Tenant Root)
 // ============================================================================
@@ -117,6 +124,7 @@ model Shop {
   returnItems       ReturnItem[]
   stockAlerts       StockAlert[]
   auditLogs         AuditLog[]
+  inventoryMovements InventoryMovement[]
 
   @@map("shops")
 }
@@ -142,6 +150,7 @@ model User {
   sales     Sale[]
   returns   Return[]
   auditLogs AuditLog[]
+  inventoryMovements InventoryMovement[]
 
   @@unique([id, shopId])
   @@index([shopId, role])
@@ -198,6 +207,7 @@ model Product {
   saleItems        SaleItem[]
   returnItems      ReturnItem[]
   stockAlerts      StockAlert[]
+  inventoryMovements InventoryMovement[]
 
   @@unique([id, shopId])
   @@unique([shopId, sku])
@@ -528,4 +538,32 @@ model AuditLog {
   @@index([shopId, entity, entityId])
   @@index([shopId, userId])
   @@map("audit_logs")
+}
+
+// ============================================================================
+// 18. InventoryMovement
+// ============================================================================
+
+model InventoryMovement {
+  id               String                @id @default(uuid()) @db.Uuid
+  shopId           String                @db.Uuid
+  productId        String                @db.Uuid
+  userId           String?               @db.Uuid
+  movementType     InventoryMovementType
+  quantityChange   Int
+  previousQuantity Int?
+  newQuantity      Int?
+  referenceId      String?               @db.VarChar(100)
+  notes            String?               @db.Text
+  movementDate     DateTime              @default(now())
+  createdAt        DateTime              @default(now())
+
+  shop    Shop    @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  product Product @relation(fields: [productId, shopId], references: [id, shopId], onDelete: Restrict)
+  user    User?   @relation(fields: [userId, shopId], references: [id, shopId], onDelete: Restrict)
+
+  @@index([shopId, movementDate])
+  @@index([shopId, productId, movementDate])
+  @@index([shopId, movementType, movementDate])
+  @@map("inventory_movements")
 }

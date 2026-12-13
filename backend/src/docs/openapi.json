@@ -43,6 +43,10 @@
     {
       "name": "Purchases",
       "description": "Tenant-scoped supplier purchases and FIFO inventory batch receiving"
+    },
+    {
+      "name": "Inventory",
+      "description": "Read-focused multi-tenant inventory, FIFO batches, stock alerts, and movement history"
     }
   ],
   "components": {
@@ -803,6 +807,92 @@
           "items": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/PurchaseItemDetail" }
+          }
+        }
+      },
+      "InventoryListItem": {
+        "type": "object",
+        "properties": {
+          "inventoryId": { "type": "string", "format": "uuid" },
+          "productId": { "type": "string", "format": "uuid" },
+          "productName": { "type": "string", "example": "Spring Mineral Water 1L" },
+          "sku": { "type": "string", "example": "SM-BEV-001" },
+          "unit": { "type": "string", "example": "bottle" },
+          "category": { "$ref": "#/components/schemas/ProductCategorySummary" },
+          "availableQuantity": { "type": "integer", "example": 80 },
+          "minimumStock": { "type": "integer", "example": 20 },
+          "stockStatus": { "type": "string", "enum": ["IN_STOCK", "LOW_STOCK", "OUT_OF_STOCK"], "example": "IN_STOCK" },
+          "lastUpdatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ProductInventoryDetail": {
+        "type": "object",
+        "properties": {
+          "inventoryId": { "type": "string", "format": "uuid", "nullable": true },
+          "product": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "name": { "type": "string", "example": "Spring Mineral Water 1L" },
+              "sku": { "type": "string", "example": "SM-BEV-001" },
+              "barcode": { "type": "string", "nullable": true },
+              "unit": { "type": "string", "example": "bottle" },
+              "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE", "DISCONTINUED"] },
+              "category": { "$ref": "#/components/schemas/ProductCategorySummary" }
+            }
+          },
+          "currentQuantity": { "type": "integer", "example": 80 },
+          "availableQuantity": { "type": "integer", "example": 80 },
+          "availableBatchQuantity": { "type": "integer", "example": 80 },
+          "minimumStock": { "type": "integer", "example": 20 },
+          "stockStatus": { "type": "string", "enum": ["IN_STOCK", "LOW_STOCK", "OUT_OF_STOCK"], "example": "IN_STOCK" },
+          "updatedAt": { "type": "string", "format": "date-time", "nullable": true }
+        }
+      },
+      "InventoryBatchDetail": {
+        "type": "object",
+        "properties": {
+          "batchId": { "type": "string", "format": "uuid" },
+          "productId": { "type": "string", "format": "uuid" },
+          "purchaseId": { "type": "string", "format": "uuid" },
+          "purchaseReference": { "type": "string", "nullable": true, "example": "PUR-001" },
+          "purchaseDate": { "type": "string", "format": "date-time" },
+          "quantityReceived": { "type": "integer", "example": 20 },
+          "remainingQuantity": { "type": "integer", "example": 20 },
+          "unitCost": { "type": "number", "format": "double", "example": 45 },
+          "receivedAt": { "type": "string", "format": "date-time" },
+          "batchStatus": { "type": "string", "enum": ["AVAILABLE", "EXHAUSTED"], "example": "AVAILABLE" }
+        }
+      },
+      "InventoryMovement": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "product": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "name": { "type": "string" },
+              "sku": { "type": "string" },
+              "unit": { "type": "string" }
+            }
+          },
+          "movementType": { "type": "string", "enum": ["PURCHASE_RECEIVED", "SALE", "RETURN", "ADJUSTMENT"] },
+          "quantityChange": { "type": "integer", "example": 20 },
+          "previousQuantity": { "type": "integer", "nullable": true, "example": 80 },
+          "newQuantity": { "type": "integer", "nullable": true, "example": 100 },
+          "referenceId": { "type": "string", "nullable": true },
+          "notes": { "type": "string", "nullable": true },
+          "movementDate": { "type": "string", "format": "date-time" },
+          "user": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "fullName": { "type": "string" },
+              "email": { "type": "string" },
+              "role": { "type": "string" }
+            }
           }
         }
       }
@@ -2924,6 +3014,252 @@
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/NotFound" },
           "409": { "$ref": "#/components/responses/Conflict" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/inventory": {
+      "get": {
+        "tags": ["Inventory"],
+        "summary": "List current inventory for the authenticated shop",
+        "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER, CASHIER. Supports pagination, search by product name/SKU, categoryId and stockStatus filtering, and sorting.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } },
+          { "name": "search", "in": "query", "description": "Search by product name or SKU", "schema": { "type": "string" } },
+          { "name": "categoryId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "stockStatus", "in": "query", "schema": { "type": "string", "enum": ["IN_STOCK", "LOW_STOCK", "OUT_OF_STOCK"] } },
+          { "name": "sortBy", "in": "query", "schema": { "type": "string", "enum": ["name", "quantity", "updatedAt"], "default": "name" } },
+          { "name": "order", "in": "query", "schema": { "type": "string", "enum": ["asc", "desc"], "default": "asc" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Inventory retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Inventory retrieved successfully." },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": { "type": "array", "items": { "$ref": "#/components/schemas/InventoryListItem" } },
+                        "pagination": { "$ref": "#/components/schemas/PaginationMeta" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/inventory/low-stock": {
+      "get": {
+        "tags": ["Inventory"],
+        "summary": "List products at or below minimumStock",
+        "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER, CASHIER. Business rule: availableQuantity <= product.minimumStock.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } },
+          { "name": "search", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Low-stock products retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Low-stock products retrieved successfully." },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": { "type": "array", "items": { "$ref": "#/components/schemas/InventoryListItem" } },
+                        "pagination": { "$ref": "#/components/schemas/PaginationMeta" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/inventory/out-of-stock": {
+      "get": {
+        "tags": ["Inventory"],
+        "summary": "List out-of-stock products (quantity = 0)",
+        "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER, CASHIER. Business rule: availableQuantity = 0.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } },
+          { "name": "search", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Out-of-stock products retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Out-of-stock products retrieved successfully." },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": { "type": "array", "items": { "$ref": "#/components/schemas/InventoryListItem" } },
+                        "pagination": { "$ref": "#/components/schemas/PaginationMeta" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/inventory/movements": {
+      "get": {
+        "tags": ["Inventory"],
+        "summary": "List inventory movement history for the authenticated shop",
+        "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER. Supports productId, movementType, and date-range filters.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } },
+          { "name": "productId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "movementType", "in": "query", "schema": { "type": "string", "enum": ["PURCHASE_RECEIVED", "SALE", "RETURN", "ADJUSTMENT"] } },
+          { "name": "startDate", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "endDate", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "order", "in": "query", "schema": { "type": "string", "enum": ["asc", "desc"], "default": "desc" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Inventory movements retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Inventory movements retrieved successfully." },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "movements": { "type": "array", "items": { "$ref": "#/components/schemas/InventoryMovement" } },
+                        "pagination": { "$ref": "#/components/schemas/PaginationMeta" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/inventory/{productId}": {
+      "get": {
+        "tags": ["Inventory"],
+        "summary": "Get inventory details for a single product in the authenticated shop",
+        "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER, CASHIER. Returns 404 if the product does not belong to the authenticated shop.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "productId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Product inventory retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Product inventory retrieved successfully." },
+                    "data": { "$ref": "#/components/schemas/ProductInventoryDetail" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/inventory/{productId}/batches": {
+      "get": {
+        "tags": ["Inventory"],
+        "summary": "Get FIFO inventory batches for a product",
+        "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER. Defaults to oldest-first FIFO ordering (receivedAt ASC, id ASC) and available batches (remainingQuantity > 0). Use status=ALL or includeExhausted=true to include exhausted batches.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "productId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["AVAILABLE", "EXHAUSTED", "ALL"] } },
+          { "name": "includeExhausted", "in": "query", "schema": { "type": "string", "enum": ["true", "false"] } },
+          { "name": "order", "in": "query", "schema": { "type": "string", "enum": ["asc", "desc"], "default": "asc" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Inventory batches retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Inventory batches retrieved successfully." },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "batches": { "type": "array", "items": { "$ref": "#/components/schemas/InventoryBatchDetail" } },
+                        "pagination": { "$ref": "#/components/schemas/PaginationMeta" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
           "500": { "$ref": "#/components/responses/InternalServerError" }
         }
       }
