@@ -10,6 +10,7 @@ import authRoutes from './modules/auth/auth.routes';
 import categoryRoutes from './modules/categories/category.routes';
 import productRoutes from './modules/products/product.routes';
 import shopRoutes from './modules/shops/shop.routes';
+import supplierRoutes from './modules/suppliers/supplier.routes';
 import userRoutes from './modules/users/user.routes';
 
 const app: Application = express();
@@ -57,6 +58,7 @@ app.use('/api/v1/shops', shopRoutes);
 app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/categories', categoryRoutes);
 app.use('/api/v1/products', productRoutes);
+app.use('/api/v1/suppliers', supplierRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

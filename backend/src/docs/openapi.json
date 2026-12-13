@@ -12,12 +12,34 @@
     }
   ],
   "tags": [
-    { "name": "Health", "description": "Service and database health checks" },
-    { "name": "Authentication", "description": "Shop registration, login, and current user profile" },
-    { "name": "Shops", "description": "Tenant-scoped shop profile management" },
-    { "name": "Users", "description": "Tenant-scoped employee management (OWNER and MANAGER)" },
-    { "name": "Categories", "description": "Tenant-scoped product category management" },
-    { "name": "Products", "description": "Tenant-scoped product catalog management" }
+    {
+      "name": "Health",
+      "description": "Service and database health checks"
+    },
+    {
+      "name": "Authentication",
+      "description": "Shop registration, login, and current user profile"
+    },
+    {
+      "name": "Shops",
+      "description": "Tenant-scoped shop profile management"
+    },
+    {
+      "name": "Users",
+      "description": "Tenant-scoped employee management (OWNER and MANAGER)"
+    },
+    {
+      "name": "Categories",
+      "description": "Tenant-scoped product category management"
+    },
+    {
+      "name": "Products",
+      "description": "Tenant-scoped product catalog management"
+    },
+    {
+      "name": "Suppliers",
+      "description": "Tenant-scoped supplier management (OWNER and MANAGER)"
+    }
   ],
   "components": {
     "securitySchemes": {
@@ -32,168 +54,596 @@
       "Shop": {
         "type": "object",
         "properties": {
-          "id": { "type": "string", "format": "uuid", "example": "8a4e93c4-5d27-4e7a-9b81-2f18a91a45c1" },
-          "shopName": { "type": "string", "example": "Mekdes Supermarket" },
-          "email": { "type": "string", "format": "email", "example": "shop@example.com" },
-          "phone": { "type": "string", "example": "0912345678" },
-          "address": { "type": "string", "nullable": true, "example": "Bahir Dar, Ethiopia" },
-          "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE", "SUSPENDED"], "example": "ACTIVE" },
-          "createdAt": { "type": "string", "format": "date-time" },
-          "updatedAt": { "type": "string", "format": "date-time" }
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "8a4e93c4-5d27-4e7a-9b81-2f18a91a45c1"
+          },
+          "shopName": {
+            "type": "string",
+            "example": "Mekdes Supermarket"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "shop@example.com"
+          },
+          "phone": {
+            "type": "string",
+            "example": "0912345678"
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "example": "Bahir Dar, Ethiopia"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "INACTIVE",
+              "SUSPENDED"
+            ],
+            "example": "ACTIVE"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
         }
       },
       "User": {
         "type": "object",
         "properties": {
-          "id": { "type": "string", "format": "uuid", "example": "1f35c8d1-3f2d-4c8d-b219-9e30c185e9b0" },
-          "shopId": { "type": "string", "format": "uuid", "example": "8a4e93c4-5d27-4e7a-9b81-2f18a91a45c1" },
-          "fullName": { "type": "string", "example": "Abebe Kebede" },
-          "email": { "type": "string", "format": "email", "example": "employee@example.com" },
-          "phone": { "type": "string", "nullable": true, "example": "0912345678" },
-          "role": { "type": "string", "enum": ["OWNER", "MANAGER", "CASHIER"], "example": "CASHIER" },
-          "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE"], "example": "ACTIVE" },
-          "createdAt": { "type": "string", "format": "date-time" },
-          "updatedAt": { "type": "string", "format": "date-time" }
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "1f35c8d1-3f2d-4c8d-b219-9e30c185e9b0"
+          },
+          "shopId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "8a4e93c4-5d27-4e7a-9b81-2f18a91a45c1"
+          },
+          "fullName": {
+            "type": "string",
+            "example": "Abebe Kebede"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "employee@example.com"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "example": "0912345678"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "OWNER",
+              "MANAGER",
+              "CASHIER"
+            ],
+            "example": "CASHIER"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "INACTIVE"
+            ],
+            "example": "ACTIVE"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
         }
       },
       "PaginationMeta": {
         "type": "object",
         "properties": {
-          "page": { "type": "integer", "example": 1 },
-          "limit": { "type": "integer", "example": 10 },
-          "total": { "type": "integer", "example": 2 },
-          "totalPages": { "type": "integer", "example": 1 }
+          "page": {
+            "type": "integer",
+            "example": 1
+          },
+          "limit": {
+            "type": "integer",
+            "example": 10
+          },
+          "total": {
+            "type": "integer",
+            "example": 2
+          },
+          "totalPages": {
+            "type": "integer",
+            "example": 1
+          }
         }
       },
       "UpdateShopRequest": {
         "type": "object",
-        "required": ["shopName", "email", "phone"],
+        "required": [
+          "shopName",
+          "email",
+          "phone"
+        ],
         "additionalProperties": false,
         "properties": {
-          "shopName": { "type": "string", "minLength": 2, "maxLength": 150, "example": "Mekdes Supermarket" },
-          "email": { "type": "string", "format": "email", "example": "shop@example.com" },
-          "phone": { "type": "string", "minLength": 7, "maxLength": 30, "example": "0912345678" },
-          "address": { "type": "string", "nullable": true, "maxLength": 500, "example": "Bahir Dar, Ethiopia" }
+          "shopName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 150,
+            "example": "Mekdes Supermarket"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "shop@example.com"
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 7,
+            "maxLength": 30,
+            "example": "0912345678"
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500,
+            "example": "Bahir Dar, Ethiopia"
+          }
         }
       },
       "CreateEmployeeRequest": {
         "type": "object",
-        "required": ["fullName", "email", "password", "role"],
+        "required": [
+          "fullName",
+          "email",
+          "password",
+          "role"
+        ],
         "additionalProperties": false,
         "properties": {
-          "fullName": { "type": "string", "minLength": 2, "maxLength": 150, "example": "Abebe Kebede" },
-          "email": { "type": "string", "format": "email", "example": "employee@example.com" },
-          "password": { "type": "string", "minLength": 8, "example": "Employee123" },
-          "phone": { "type": "string", "minLength": 7, "maxLength": 30, "example": "0912345678" },
-          "role": { "type": "string", "enum": ["MANAGER", "CASHIER"], "example": "CASHIER" }
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 150,
+            "example": "Abebe Kebede"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "employee@example.com"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "example": "Employee123"
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 7,
+            "maxLength": 30,
+            "example": "0912345678"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "MANAGER",
+              "CASHIER"
+            ],
+            "example": "CASHIER"
+          }
         }
       },
       "UpdateEmployeeRequest": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "fullName": { "type": "string", "minLength": 2, "maxLength": 150, "example": "Abebe Kebede" },
-          "email": { "type": "string", "format": "email", "example": "abebe@example.com" },
-          "phone": { "type": "string", "nullable": true, "minLength": 7, "maxLength": 30, "example": "0912345678" },
-          "role": { "type": "string", "enum": ["MANAGER", "CASHIER"], "example": "MANAGER" }
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 150,
+            "example": "Abebe Kebede"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "abebe@example.com"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 7,
+            "maxLength": 30,
+            "example": "0912345678"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "MANAGER",
+              "CASHIER"
+            ],
+            "example": "MANAGER"
+          }
         }
       },
       "UpdateEmployeeStatusRequest": {
         "type": "object",
-        "required": ["status"],
+        "required": [
+          "status"
+        ],
         "additionalProperties": false,
         "properties": {
-          "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE"], "example": "INACTIVE" }
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "INACTIVE"
+            ],
+            "example": "INACTIVE"
+          }
         }
       },
       "Category": {
         "type": "object",
         "properties": {
-          "id": { "type": "string", "format": "uuid", "example": "5b7c1a2e-8f4d-4d62-a2c1-7c90e8e44110" },
-          "shopId": { "type": "string", "format": "uuid", "example": "8a4e93c4-5d27-4e7a-9b81-2f18a91a45c1" },
-          "name": { "type": "string", "example": "Beverages" },
-          "description": { "type": "string", "nullable": true, "example": "Soft drinks, bottled water, and juices" },
-          "createdAt": { "type": "string", "format": "date-time" },
-          "updatedAt": { "type": "string", "format": "date-time" }
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "5b7c1a2e-8f4d-4d62-a2c1-7c90e8e44110"
+          },
+          "shopId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "8a4e93c4-5d27-4e7a-9b81-2f18a91a45c1"
+          },
+          "name": {
+            "type": "string",
+            "example": "Beverages"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "example": "Soft drinks, bottled water, and juices"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
         }
       },
       "CreateCategoryRequest": {
         "type": "object",
-        "required": ["name"],
+        "required": [
+          "name"
+        ],
         "additionalProperties": false,
         "properties": {
-          "name": { "type": "string", "minLength": 1, "maxLength": 100, "example": "Beverages" },
-          "description": { "type": "string", "nullable": true, "maxLength": 1000, "example": "Soft drinks, bottled water, and juices" }
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Beverages"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000,
+            "example": "Soft drinks, bottled water, and juices"
+          }
         }
       },
       "UpdateCategoryRequest": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "name": { "type": "string", "minLength": 1, "maxLength": 100, "example": "Cold Beverages" },
-          "description": { "type": "string", "nullable": true, "maxLength": 1000, "example": "Chilled soft drinks and bottled water" }
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Cold Beverages"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000,
+            "example": "Chilled soft drinks and bottled water"
+          }
         }
       },
       "ProductCategorySummary": {
         "type": "object",
         "properties": {
-          "id": { "type": "string", "format": "uuid", "example": "5b7c1a2e-8f4d-4d62-a2c1-7c90e8e44110" },
-          "name": { "type": "string", "example": "Beverages" }
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "5b7c1a2e-8f4d-4d62-a2c1-7c90e8e44110"
+          },
+          "name": {
+            "type": "string",
+            "example": "Beverages"
+          }
         }
       },
       "Product": {
         "type": "object",
         "properties": {
-          "id": { "type": "string", "format": "uuid", "example": "9c21d4f0-1a3b-4d91-9a14-1f45c7d82311" },
-          "shopId": { "type": "string", "format": "uuid", "example": "8a4e93c4-5d27-4e7a-9b81-2f18a91a45c1" },
-          "categoryId": { "type": "string", "format": "uuid", "example": "5b7c1a2e-8f4d-4d62-a2c1-7c90e8e44110" },
-          "category": { "$ref": "#/components/schemas/ProductCategorySummary" },
-          "name": { "type": "string", "example": "Fresh Milk 1L" },
-          "sku": { "type": "string", "example": "SM-DAI-001" },
-          "barcode": { "type": "string", "nullable": true, "example": "6291000012345" },
-          "description": { "type": "string", "nullable": true, "example": "Pasteurized whole milk 1 liter carton" },
-          "unit": { "type": "string", "example": "carton" },
-          "purchasePrice": { "type": "number", "format": "double", "example": 55.0 },
-          "sellingPrice": { "type": "number", "format": "double", "example": 75.0 },
-          "minimumStock": { "type": "integer", "example": 10 },
-          "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE", "DISCONTINUED"], "example": "ACTIVE" },
-          "createdAt": { "type": "string", "format": "date-time" },
-          "updatedAt": { "type": "string", "format": "date-time" }
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "9c21d4f0-1a3b-4d91-9a14-1f45c7d82311"
+          },
+          "shopId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "8a4e93c4-5d27-4e7a-9b81-2f18a91a45c1"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "5b7c1a2e-8f4d-4d62-a2c1-7c90e8e44110"
+          },
+          "category": {
+            "$ref": "#/components/schemas/ProductCategorySummary"
+          },
+          "name": {
+            "type": "string",
+            "example": "Fresh Milk 1L"
+          },
+          "sku": {
+            "type": "string",
+            "example": "SM-DAI-001"
+          },
+          "barcode": {
+            "type": "string",
+            "nullable": true,
+            "example": "6291000012345"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "example": "Pasteurized whole milk 1 liter carton"
+          },
+          "unit": {
+            "type": "string",
+            "example": "carton"
+          },
+          "purchasePrice": {
+            "type": "number",
+            "format": "double",
+            "example": 55.0
+          },
+          "sellingPrice": {
+            "type": "number",
+            "format": "double",
+            "example": 75.0
+          },
+          "minimumStock": {
+            "type": "integer",
+            "example": 10
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "INACTIVE",
+              "DISCONTINUED"
+            ],
+            "example": "ACTIVE"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
         }
       },
       "CreateProductRequest": {
         "type": "object",
-        "required": ["categoryId", "name", "sku", "sellingPrice"],
+        "required": [
+          "categoryId",
+          "name",
+          "sku",
+          "sellingPrice"
+        ],
         "additionalProperties": false,
         "properties": {
-          "categoryId": { "type": "string", "format": "uuid", "example": "5b7c1a2e-8f4d-4d62-a2c1-7c90e8e44110" },
-          "name": { "type": "string", "minLength": 1, "maxLength": 150, "example": "Fresh Milk 1L" },
-          "sku": { "type": "string", "minLength": 1, "maxLength": 64, "example": "SM-DAI-001" },
-          "barcode": { "type": "string", "nullable": true, "maxLength": 64, "example": "6291000012345" },
-          "description": { "type": "string", "nullable": true, "maxLength": 2000, "example": "Pasteurized whole milk 1 liter carton" },
-          "unit": { "type": "string", "minLength": 1, "maxLength": 30, "default": "pcs", "example": "carton" },
-          "purchasePrice": { "type": "number", "minimum": 0, "default": 0, "example": 55.0 },
-          "sellingPrice": { "type": "number", "exclusiveMinimum": 0, "example": 75.0 },
-          "minimumStock": { "type": "integer", "minimum": 0, "default": 0, "example": 10 },
-          "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE"], "default": "ACTIVE" }
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "5b7c1a2e-8f4d-4d62-a2c1-7c90e8e44110"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150,
+            "example": "Fresh Milk 1L"
+          },
+          "sku": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "example": "SM-DAI-001"
+          },
+          "barcode": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 64,
+            "example": "6291000012345"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000,
+            "example": "Pasteurized whole milk 1 liter carton"
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30,
+            "default": "pcs",
+            "example": "carton"
+          },
+          "purchasePrice": {
+            "type": "number",
+            "minimum": 0,
+            "default": 0,
+            "example": 55.0
+          },
+          "sellingPrice": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "example": 75.0
+          },
+          "minimumStock": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "example": 10
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "INACTIVE"
+            ],
+            "default": "ACTIVE"
+          }
         }
       },
       "UpdateProductRequest": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "categoryId": { "type": "string", "format": "uuid" },
-          "name": { "type": "string", "minLength": 1, "maxLength": 150, "example": "Fresh Whole Milk 1L" },
-          "sku": { "type": "string", "minLength": 1, "maxLength": 64, "example": "SM-DAI-001" },
-          "barcode": { "type": "string", "nullable": true, "maxLength": 64 },
-          "description": { "type": "string", "nullable": true, "maxLength": 2000 },
-          "unit": { "type": "string", "minLength": 1, "maxLength": 30 },
-          "purchasePrice": { "type": "number", "minimum": 0, "example": 58.0 },
-          "sellingPrice": { "type": "number", "exclusiveMinimum": 0, "example": 80.0 },
-          "minimumStock": { "type": "integer", "minimum": 0, "example": 12 }
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150,
+            "example": "Fresh Whole Milk 1L"
+          },
+          "sku": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "example": "SM-DAI-001"
+          },
+          "barcode": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 64
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30
+          },
+          "purchasePrice": {
+            "type": "number",
+            "minimum": 0,
+            "example": 58.0
+          },
+          "sellingPrice": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "example": 80.0
+          },
+          "minimumStock": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 12
+          }
         }
       },
       "UpdateProductStatusRequest": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "INACTIVE"
+            ],
+            "example": "INACTIVE"
+          }
+        }
+      },
+      "Supplier": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid", "example": "7e1b2c3d-4f5a-4b6c-8d9e-0a1b2c3d4e5f" },
+          "shopId": { "type": "string", "format": "uuid", "example": "8a4e93c4-5d27-4e7a-9b81-2f18a91a45c1" },
+          "name": { "type": "string", "example": "ABC Trading" },
+          "contactPerson": { "type": "string", "nullable": true, "example": "Abebe Kebede" },
+          "phone": { "type": "string", "example": "+251911223344" },
+          "alternativePhone": { "type": "string", "nullable": true, "example": "+251922334455" },
+          "email": { "type": "string", "format": "email", "nullable": true, "example": "abc@example.com" },
+          "address": { "type": "string", "nullable": true, "example": "Bahir Dar, Ethiopia" },
+          "description": { "type": "string", "nullable": true, "example": "Wholesale product supplier" },
+          "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE"], "example": "ACTIVE" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "CreateSupplierRequest": {
+        "type": "object",
+        "required": ["name", "phone"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 150, "example": "ABC Trading" },
+          "contactPerson": { "type": "string", "nullable": true, "maxLength": 150, "example": "Abebe Kebede" },
+          "email": { "type": "string", "format": "email", "nullable": true, "example": "abc@example.com" },
+          "phone": { "type": "string", "minLength": 7, "maxLength": 30, "example": "+251911223344" },
+          "alternativePhone": { "type": "string", "nullable": true, "minLength": 7, "maxLength": 30, "example": "+251922334455" },
+          "address": { "type": "string", "nullable": true, "maxLength": 500, "example": "Bahir Dar, Ethiopia" },
+          "description": { "type": "string", "nullable": true, "maxLength": 2000, "example": "Wholesale product supplier" }
+        }
+      },
+      "UpdateSupplierRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 150, "example": "ABC Trading PLC" },
+          "contactPerson": { "type": "string", "nullable": true, "maxLength": 150, "example": "Abebe Kebede" },
+          "email": { "type": "string", "format": "email", "nullable": true, "example": "sales@abctrading.example.com" },
+          "phone": { "type": "string", "minLength": 7, "maxLength": 30, "example": "+251911223344" },
+          "alternativePhone": { "type": "string", "nullable": true, "minLength": 7, "maxLength": 30, "example": "+251922334455" },
+          "address": { "type": "string", "nullable": true, "maxLength": 500, "example": "Bahir Dar, Ethiopia" },
+          "description": { "type": "string", "nullable": true, "maxLength": 2000, "example": "Updated wholesale supplier" }
+        }
+      },
+      "UpdateSupplierStatusRequest": {
         "type": "object",
         "required": ["status"],
         "additionalProperties": false,
@@ -204,22 +654,40 @@
       "ErrorResponse": {
         "type": "object",
         "properties": {
-          "success": { "type": "boolean", "example": false },
-          "message": { "type": "string", "example": "You do not have permission to perform this action." }
+          "success": {
+            "type": "boolean",
+            "example": false
+          },
+          "message": {
+            "type": "string",
+            "example": "You do not have permission to perform this action."
+          }
         }
       },
       "ValidationErrorResponse": {
         "type": "object",
         "properties": {
-          "success": { "type": "boolean", "example": false },
-          "message": { "type": "string", "example": "Validation failed." },
+          "success": {
+            "type": "boolean",
+            "example": false
+          },
+          "message": {
+            "type": "string",
+            "example": "Validation failed."
+          },
           "errors": {
             "type": "array",
             "items": {
               "type": "object",
               "properties": {
-                "field": { "type": "string", "example": "email" },
-                "message": { "type": "string", "example": "Please provide a valid email address." }
+                "field": {
+                  "type": "string",
+                  "example": "email"
+                },
+                "message": {
+                  "type": "string",
+                  "example": "Please provide a valid email address."
+                }
               }
             }
           }
@@ -231,7 +699,9 @@
         "description": "Validation error or invalid request payload",
         "content": {
           "application/json": {
-            "schema": { "$ref": "#/components/schemas/ValidationErrorResponse" }
+            "schema": {
+              "$ref": "#/components/schemas/ValidationErrorResponse"
+            }
           }
         }
       },
@@ -239,8 +709,13 @@
         "description": "Missing, invalid, or expired JWT token",
         "content": {
           "application/json": {
-            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
-            "example": { "success": false, "message": "Authentication token is required." }
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "success": false,
+              "message": "Authentication token is required."
+            }
           }
         }
       },
@@ -248,8 +723,13 @@
         "description": "Authenticated user lacks required role permission or account is inactive",
         "content": {
           "application/json": {
-            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
-            "example": { "success": false, "message": "You do not have permission to perform this action." }
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "success": false,
+              "message": "You do not have permission to perform this action."
+            }
           }
         }
       },
@@ -257,8 +737,13 @@
         "description": "Requested resource does not exist in the authenticated user's shop",
         "content": {
           "application/json": {
-            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
-            "example": { "success": false, "message": "Employee not found." }
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "success": false,
+              "message": "Employee not found."
+            }
           }
         }
       },
@@ -266,8 +751,13 @@
         "description": "Duplicate email or unique constraint violation",
         "content": {
           "application/json": {
-            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
-            "example": { "success": false, "message": "A user with this email already exists." }
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "success": false,
+              "message": "A user with this email already exists."
+            }
           }
         }
       },
@@ -275,8 +765,13 @@
         "description": "Unexpected server error",
         "content": {
           "application/json": {
-            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
-            "example": { "success": false, "message": "Internal server error." }
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "success": false,
+              "message": "Internal server error."
+            }
           }
         }
       }
@@ -285,7 +780,9 @@
   "paths": {
     "/health": {
       "get": {
-        "tags": ["Health"],
+        "tags": [
+          "Health"
+        ],
         "summary": "Check API and PostgreSQL database connectivity",
         "responses": {
           "200": {
@@ -306,7 +803,9 @@
     },
     "/auth/register": {
       "post": {
-        "tags": ["Authentication"],
+        "tags": [
+          "Authentication"
+        ],
         "summary": "Register a new independent shop and its OWNER account",
         "description": "Public endpoint. Creates a Shop and an OWNER user inside a single Prisma transaction and returns a JWT token.",
         "requestBody": {
@@ -315,30 +814,65 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["shopName", "ownerName", "email", "password", "phone"],
+                "required": [
+                  "shopName",
+                  "ownerName",
+                  "email",
+                  "password",
+                  "phone"
+                ],
                 "properties": {
-                  "shopName": { "type": "string", "example": "Mekdes Mini Market" },
-                  "ownerName": { "type": "string", "example": "Abebe Kebede" },
-                  "email": { "type": "string", "format": "email", "example": "owner@example.com" },
-                  "password": { "type": "string", "example": "StrongPassword123" },
-                  "phone": { "type": "string", "example": "0912345678" },
-                  "address": { "type": "string", "example": "Bahir Dar, Ethiopia" }
+                  "shopName": {
+                    "type": "string",
+                    "example": "Mekdes Mini Market"
+                  },
+                  "ownerName": {
+                    "type": "string",
+                    "example": "Abebe Kebede"
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "owner@example.com"
+                  },
+                  "password": {
+                    "type": "string",
+                    "example": "StrongPassword123"
+                  },
+                  "phone": {
+                    "type": "string",
+                    "example": "0912345678"
+                  },
+                  "address": {
+                    "type": "string",
+                    "example": "Bahir Dar, Ethiopia"
+                  }
                 }
               }
             }
           }
         },
         "responses": {
-          "201": { "description": "Shop and owner registered successfully" },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "409": { "$ref": "#/components/responses/Conflict" },
-          "500": { "$ref": "#/components/responses/InternalServerError" }
+          "201": {
+            "description": "Shop and owner registered successfully"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
         }
       }
     },
     "/auth/login": {
       "post": {
-        "tags": ["Authentication"],
+        "tags": [
+          "Authentication"
+        ],
         "summary": "Authenticate an active user and issue a JWT token",
         "requestBody": {
           "required": true,
@@ -346,43 +880,83 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["email", "password"],
+                "required": [
+                  "email",
+                  "password"
+                ],
                 "properties": {
-                  "email": { "type": "string", "format": "email", "example": "owner@example.com" },
-                  "password": { "type": "string", "example": "StrongPassword123" }
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "owner@example.com"
+                  },
+                  "password": {
+                    "type": "string",
+                    "example": "StrongPassword123"
+                  }
                 }
               }
             }
           }
         },
         "responses": {
-          "200": { "description": "Login successful" },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "401": { "$ref": "#/components/responses/Unauthorized" },
-          "403": { "$ref": "#/components/responses/Forbidden" },
-          "500": { "$ref": "#/components/responses/InternalServerError" }
+          "200": {
+            "description": "Login successful"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
         }
       }
     },
     "/auth/me": {
       "get": {
-        "tags": ["Authentication"],
+        "tags": [
+          "Authentication"
+        ],
         "summary": "Get currently authenticated user and shop",
-        "security": [{ "bearerAuth": [] }],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "responses": {
-          "200": { "description": "Authenticated user profile retrieved" },
-          "401": { "$ref": "#/components/responses/Unauthorized" },
-          "403": { "$ref": "#/components/responses/Forbidden" },
-          "500": { "$ref": "#/components/responses/InternalServerError" }
+          "200": {
+            "description": "Authenticated user profile retrieved"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
         }
       }
     },
     "/shops/me": {
       "get": {
-        "tags": ["Shops"],
+        "tags": [
+          "Shops"
+        ],
         "summary": "Get authenticated user's shop profile",
         "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER, CASHIER. Resolves shopId exclusively from the authenticated user's database record.",
-        "security": [{ "bearerAuth": [] }],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "responses": {
           "200": {
             "description": "Shop profile retrieved successfully",
@@ -391,30 +965,54 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "success": { "type": "boolean", "example": true },
-                    "message": { "type": "string", "example": "Shop profile retrieved successfully." },
-                    "data": { "$ref": "#/components/schemas/Shop" }
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Shop profile retrieved successfully."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Shop"
+                    }
                   }
                 }
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Unauthorized" },
-          "403": { "$ref": "#/components/responses/Forbidden" },
-          "404": { "$ref": "#/components/responses/NotFound" },
-          "500": { "$ref": "#/components/responses/InternalServerError" }
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
         }
       },
       "put": {
-        "tags": ["Shops"],
+        "tags": [
+          "Shops"
+        ],
         "summary": "Update authenticated owner's shop profile",
         "description": "Requires JWT Bearer authentication. Allowed role: OWNER only. Does not allow updating shop ID, status, or ownership.",
-        "security": [{ "bearerAuth": [] }],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/UpdateShopRequest" },
+              "schema": {
+                "$ref": "#/components/schemas/UpdateShopRequest"
+              },
               "example": {
                 "shopName": "Mekdes Supermarket",
                 "email": "shop@example.com",
@@ -432,34 +1030,62 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "success": { "type": "boolean", "example": true },
-                    "message": { "type": "string", "example": "Shop profile updated successfully." },
-                    "data": { "$ref": "#/components/schemas/Shop" }
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Shop profile updated successfully."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Shop"
+                    }
                   }
                 }
               }
             }
           },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "401": { "$ref": "#/components/responses/Unauthorized" },
-          "403": { "$ref": "#/components/responses/Forbidden" },
-          "404": { "$ref": "#/components/responses/NotFound" },
-          "409": { "$ref": "#/components/responses/Conflict" },
-          "500": { "$ref": "#/components/responses/InternalServerError" }
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
         }
       }
     },
     "/users": {
       "post": {
-        "tags": ["Users"],
+        "tags": [
+          "Users"
+        ],
         "summary": "Create a new employee in the owner's shop",
         "description": "Requires JWT Bearer authentication. Allowed role: OWNER only. Allows creating MANAGER or CASHIER users scoped to the authenticated owner's shopId. OWNER creation is forbidden.",
-        "security": [{ "bearerAuth": [] }],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/CreateEmployeeRequest" },
+              "schema": {
+                "$ref": "#/components/schemas/CreateEmployeeRequest"
+              },
               "example": {
                 "fullName": "Abebe Kebede",
                 "email": "employee@example.com",
@@ -478,56 +1104,104 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "success": { "type": "boolean", "example": true },
-                    "message": { "type": "string", "example": "Employee created successfully." },
-                    "data": { "$ref": "#/components/schemas/User" }
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Employee created successfully."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/User"
+                    }
                   }
                 }
               }
             }
           },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "401": { "$ref": "#/components/responses/Unauthorized" },
-          "403": { "$ref": "#/components/responses/Forbidden" },
-          "409": { "$ref": "#/components/responses/Conflict" },
-          "500": { "$ref": "#/components/responses/InternalServerError" }
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
         }
       },
       "get": {
-        "tags": ["Users"],
+        "tags": [
+          "Users"
+        ],
         "summary": "List employees belonging to the authenticated user's shop",
         "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER. Supports pagination, search by name/email, and filtering by role and status.",
-        "security": [{ "bearerAuth": [] }],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "page",
             "in": "query",
-            "schema": { "type": "integer", "minimum": 1, "default": 1 },
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
             "example": 1
           },
           {
             "name": "limit",
             "in": "query",
-            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 },
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
+            },
             "example": 10
           },
           {
             "name": "search",
             "in": "query",
             "description": "Search by fullName or email (case-insensitive)",
-            "schema": { "type": "string" },
+            "schema": {
+              "type": "string"
+            },
             "example": "Abebe"
           },
           {
             "name": "role",
             "in": "query",
-            "schema": { "type": "string", "enum": ["OWNER", "MANAGER", "CASHIER"] },
+            "schema": {
+              "type": "string",
+              "enum": [
+                "OWNER",
+                "MANAGER",
+                "CASHIER"
+              ]
+            },
             "example": "CASHIER"
           },
           {
             "name": "status",
             "in": "query",
-            "schema": { "type": "string", "enum": ["ACTIVE", "INACTIVE"] },
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "INACTIVE"
+              ]
+            },
             "example": "ACTIVE"
           }
         ],
@@ -539,16 +1213,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "success": { "type": "boolean", "example": true },
-                    "message": { "type": "string", "example": "Employees retrieved successfully." },
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Employees retrieved successfully."
+                    },
                     "data": {
                       "type": "object",
                       "properties": {
                         "employees": {
                           "type": "array",
-                          "items": { "$ref": "#/components/schemas/User" }
+                          "items": {
+                            "$ref": "#/components/schemas/User"
+                          }
                         },
-                        "pagination": { "$ref": "#/components/schemas/PaginationMeta" }
+                        "pagination": {
+                          "$ref": "#/components/schemas/PaginationMeta"
+                        }
                       }
                     }
                   }
@@ -556,25 +1240,42 @@
               }
             }
           },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "401": { "$ref": "#/components/responses/Unauthorized" },
-          "403": { "$ref": "#/components/responses/Forbidden" },
-          "500": { "$ref": "#/components/responses/InternalServerError" }
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
         }
       }
     },
     "/users/{id}": {
       "get": {
-        "tags": ["Users"],
+        "tags": [
+          "Users"
+        ],
         "summary": "Get a single employee by ID within the authenticated shop",
         "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER. Returns 404 if the user does not belong to the authenticated shop.",
-        "security": [{ "bearerAuth": [] }],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "id",
             "in": "path",
             "required": true,
-            "schema": { "type": "string", "format": "uuid" },
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
             "example": "1f35c8d1-3f2d-4c8d-b219-9e30c185e9b0"
           }
         ],
@@ -586,32 +1287,59 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "success": { "type": "boolean", "example": true },
-                    "message": { "type": "string", "example": "Employee retrieved successfully." },
-                    "data": { "$ref": "#/components/schemas/User" }
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Employee retrieved successfully."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/User"
+                    }
                   }
                 }
               }
             }
           },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "401": { "$ref": "#/components/responses/Unauthorized" },
-          "403": { "$ref": "#/components/responses/Forbidden" },
-          "404": { "$ref": "#/components/responses/NotFound" },
-          "500": { "$ref": "#/components/responses/InternalServerError" }
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
         }
       },
       "put": {
-        "tags": ["Users"],
+        "tags": [
+          "Users"
+        ],
         "summary": "Update an employee's details in the owner's shop",
         "description": "Requires JWT Bearer authentication. Allowed role: OWNER only. Cannot modify shopId, ownership, OWNER accounts, or employees from another shop.",
-        "security": [{ "bearerAuth": [] }],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "id",
             "in": "path",
             "required": true,
-            "schema": { "type": "string", "format": "uuid" },
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
             "example": "1f35c8d1-3f2d-4c8d-b219-9e30c185e9b0"
           }
         ],
@@ -619,7 +1347,9 @@
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/UpdateEmployeeRequest" },
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEmployeeRequest"
+              },
               "example": {
                 "fullName": "Abebe Kebede",
                 "email": "abebe@example.com",
@@ -637,35 +1367,64 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "success": { "type": "boolean", "example": true },
-                    "message": { "type": "string", "example": "Employee updated successfully." },
-                    "data": { "$ref": "#/components/schemas/User" }
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Employee updated successfully."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/User"
+                    }
                   }
                 }
               }
             }
           },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "401": { "$ref": "#/components/responses/Unauthorized" },
-          "403": { "$ref": "#/components/responses/Forbidden" },
-          "404": { "$ref": "#/components/responses/NotFound" },
-          "409": { "$ref": "#/components/responses/Conflict" },
-          "500": { "$ref": "#/components/responses/InternalServerError" }
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
         }
       }
     },
     "/users/{id}/status": {
       "patch": {
-        "tags": ["Users"],
+        "tags": [
+          "Users"
+        ],
         "summary": "Activate or deactivate an employee in the owner's shop",
         "description": "Requires JWT Bearer authentication. Allowed role: OWNER only. Prevents self-deactivation, modifying OWNER accounts, or modifying another shop's employee.",
-        "security": [{ "bearerAuth": [] }],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "id",
             "in": "path",
             "required": true,
-            "schema": { "type": "string", "format": "uuid" },
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
             "example": "1f35c8d1-3f2d-4c8d-b219-9e30c185e9b0"
           }
         ],
@@ -673,7 +1432,9 @@
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/UpdateEmployeeStatusRequest" },
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEmployeeStatusRequest"
+              },
               "example": {
                 "status": "INACTIVE"
               }
@@ -688,33 +1449,59 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "success": { "type": "boolean", "example": true },
-                    "message": { "type": "string", "example": "Employee status updated to INACTIVE." },
-                    "data": { "$ref": "#/components/schemas/User" }
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Employee status updated to INACTIVE."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/User"
+                    }
                   }
                 }
               }
             }
           },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "401": { "$ref": "#/components/responses/Unauthorized" },
-          "403": { "$ref": "#/components/responses/Forbidden" },
-          "404": { "$ref": "#/components/responses/NotFound" },
-          "500": { "$ref": "#/components/responses/InternalServerError" }
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
         }
       }
     },
     "/categories": {
       "post": {
-        "tags": ["Categories"],
+        "tags": [
+          "Categories"
+        ],
         "summary": "Create a new product category in the authenticated shop",
         "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER. Category name must be unique within the shop.",
-        "security": [{ "bearerAuth": [] }],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/CreateCategoryRequest" },
+              "schema": {
+                "$ref": "#/components/schemas/CreateCategoryRequest"
+              },
               "example": {
                 "name": "Beverages",
                 "description": "Soft drinks, bottled water, and juices"
@@ -730,44 +1517,79 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "success": { "type": "boolean", "example": true },
-                    "message": { "type": "string", "example": "Category created successfully." },
-                    "data": { "$ref": "#/components/schemas/Category" }
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Category created successfully."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Category"
+                    }
                   }
                 }
               }
             }
           },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "401": { "$ref": "#/components/responses/Unauthorized" },
-          "403": { "$ref": "#/components/responses/Forbidden" },
-          "409": { "$ref": "#/components/responses/Conflict" },
-          "500": { "$ref": "#/components/responses/InternalServerError" }
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
         }
       },
       "get": {
-        "tags": ["Categories"],
+        "tags": [
+          "Categories"
+        ],
         "summary": "List categories belonging to the authenticated shop",
         "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER, CASHIER. Supports pagination and optional search.",
-        "security": [{ "bearerAuth": [] }],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "page",
             "in": "query",
-            "schema": { "type": "integer", "minimum": 1, "default": 1 },
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
             "example": 1
           },
           {
             "name": "limit",
             "in": "query",
-            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 },
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
             "example": 20
           },
           {
             "name": "search",
             "in": "query",
             "description": "Search by category name or description (case-insensitive)",
-            "schema": { "type": "string" },
+            "schema": {
+              "type": "string"
+            },
             "example": "Beverages"
           }
         ],
@@ -779,16 +1601,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "success": { "type": "boolean", "example": true },
-                    "message": { "type": "string", "example": "Categories retrieved successfully." },
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Categories retrieved successfully."
+                    },
                     "data": {
                       "type": "object",
                       "properties": {
                         "categories": {
                           "type": "array",
-                          "items": { "$ref": "#/components/schemas/Category" }
+                          "items": {
+                            "$ref": "#/components/schemas/Category"
+                          }
                         },
-                        "pagination": { "$ref": "#/components/schemas/PaginationMeta" }
+                        "pagination": {
+                          "$ref": "#/components/schemas/PaginationMeta"
+                        }
                       }
                     }
                   }
@@ -796,25 +1628,42 @@
               }
             }
           },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "401": { "$ref": "#/components/responses/Unauthorized" },
-          "403": { "$ref": "#/components/responses/Forbidden" },
-          "500": { "$ref": "#/components/responses/InternalServerError" }
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
         }
       }
     },
     "/categories/{id}": {
       "get": {
-        "tags": ["Categories"],
+        "tags": [
+          "Categories"
+        ],
         "summary": "Get a category by ID within the authenticated shop",
         "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER, CASHIER. Returns 404 if the category does not belong to the authenticated shop.",
-        "security": [{ "bearerAuth": [] }],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "id",
             "in": "path",
             "required": true,
-            "schema": { "type": "string", "format": "uuid" },
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
             "example": "5b7c1a2e-8f4d-4d62-a2c1-7c90e8e44110"
           }
         ],
@@ -826,32 +1675,59 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "success": { "type": "boolean", "example": true },
-                    "message": { "type": "string", "example": "Category retrieved successfully." },
-                    "data": { "$ref": "#/components/schemas/Category" }
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Category retrieved successfully."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Category"
+                    }
                   }
                 }
               }
             }
           },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "401": { "$ref": "#/components/responses/Unauthorized" },
-          "403": { "$ref": "#/components/responses/Forbidden" },
-          "404": { "$ref": "#/components/responses/NotFound" },
-          "500": { "$ref": "#/components/responses/InternalServerError" }
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
         }
       },
       "put": {
-        "tags": ["Categories"],
+        "tags": [
+          "Categories"
+        ],
         "summary": "Update a category in the authenticated shop",
         "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER. Rejects duplicate names within the same shop.",
-        "security": [{ "bearerAuth": [] }],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "id",
             "in": "path",
             "required": true,
-            "schema": { "type": "string", "format": "uuid" },
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
             "example": "5b7c1a2e-8f4d-4d62-a2c1-7c90e8e44110"
           }
         ],
@@ -859,7 +1735,9 @@
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/UpdateCategoryRequest" },
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCategoryRequest"
+              },
               "example": {
                 "name": "Cold Beverages",
                 "description": "Chilled soft drinks and bottled water"
@@ -875,33 +1753,62 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "success": { "type": "boolean", "example": true },
-                    "message": { "type": "string", "example": "Category updated successfully." },
-                    "data": { "$ref": "#/components/schemas/Category" }
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Category updated successfully."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Category"
+                    }
                   }
                 }
               }
             }
           },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "401": { "$ref": "#/components/responses/Unauthorized" },
-          "403": { "$ref": "#/components/responses/Forbidden" },
-          "404": { "$ref": "#/components/responses/NotFound" },
-          "409": { "$ref": "#/components/responses/Conflict" },
-          "500": { "$ref": "#/components/responses/InternalServerError" }
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
         }
       },
       "delete": {
-        "tags": ["Categories"],
+        "tags": [
+          "Categories"
+        ],
         "summary": "Delete a category without associated products",
         "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER. Returns 409 Conflict if one or more products reference this category.",
-        "security": [{ "bearerAuth": [] }],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "id",
             "in": "path",
             "required": true,
-            "schema": { "type": "string", "format": "uuid" },
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
             "example": "5b7c1a2e-8f4d-4d62-a2c1-7c90e8e44110"
           }
         ],
@@ -917,26 +1824,46 @@
               }
             }
           },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "401": { "$ref": "#/components/responses/Unauthorized" },
-          "403": { "$ref": "#/components/responses/Forbidden" },
-          "404": { "$ref": "#/components/responses/NotFound" },
-          "409": { "$ref": "#/components/responses/Conflict" },
-          "500": { "$ref": "#/components/responses/InternalServerError" }
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
         }
       }
     },
     "/products": {
       "post": {
-        "tags": ["Products"],
+        "tags": [
+          "Products"
+        ],
         "summary": "Create a new product in the authenticated shop",
         "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER. Validates category ownership within the authenticated shop and enforces unique SKU per shop. Does not create or modify inventory quantities.",
-        "security": [{ "bearerAuth": [] }],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/CreateProductRequest" },
+              "schema": {
+                "$ref": "#/components/schemas/CreateProductRequest"
+              },
               "example": {
                 "categoryId": "5b7c1a2e-8f4d-4d62-a2c1-7c90e8e44110",
                 "name": "Fresh Milk 1L",
@@ -959,35 +1886,132 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "success": { "type": "boolean", "example": true },
-                    "message": { "type": "string", "example": "Product created successfully." },
-                    "data": { "$ref": "#/components/schemas/Product" }
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Product created successfully."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Product"
+                    }
                   }
                 }
               }
             }
           },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "401": { "$ref": "#/components/responses/Unauthorized" },
-          "403": { "$ref": "#/components/responses/Forbidden" },
-          "404": { "$ref": "#/components/responses/NotFound" },
-          "409": { "$ref": "#/components/responses/Conflict" },
-          "500": { "$ref": "#/components/responses/InternalServerError" }
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
         }
       },
       "get": {
-        "tags": ["Products"],
+        "tags": [
+          "Products"
+        ],
         "summary": "List products belonging to the authenticated shop",
         "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER, CASHIER. Supports pagination, search (name, SKU, barcode), categoryId/status filtering, and sorting.",
-        "security": [{ "bearerAuth": [] }],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
-          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 }, "example": 1 },
-          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 }, "example": 10 },
-          { "name": "search", "in": "query", "description": "Search by product name, SKU, or barcode", "schema": { "type": "string" }, "example": "Milk" },
-          { "name": "categoryId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
-          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["ACTIVE", "INACTIVE", "DISCONTINUED"] }, "example": "ACTIVE" },
-          { "name": "sortBy", "in": "query", "schema": { "type": "string", "enum": ["name", "createdAt", "sellingPrice"], "default": "createdAt" }, "example": "name" },
-          { "name": "order", "in": "query", "schema": { "type": "string", "enum": ["asc", "desc"], "default": "desc" }, "example": "asc" }
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
+            },
+            "example": 10
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Search by product name, SKU, or barcode",
+            "schema": {
+              "type": "string"
+            },
+            "example": "Milk"
+          },
+          {
+            "name": "categoryId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "INACTIVE",
+                "DISCONTINUED"
+              ]
+            },
+            "example": "ACTIVE"
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "createdAt",
+                "sellingPrice"
+              ],
+              "default": "createdAt"
+            },
+            "example": "name"
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            },
+            "example": "asc"
+          }
         ],
         "responses": {
           "200": {
@@ -997,16 +2021,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "success": { "type": "boolean", "example": true },
-                    "message": { "type": "string", "example": "Products retrieved successfully." },
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Products retrieved successfully."
+                    },
                     "data": {
                       "type": "object",
                       "properties": {
                         "products": {
                           "type": "array",
-                          "items": { "$ref": "#/components/schemas/Product" }
+                          "items": {
+                            "$ref": "#/components/schemas/Product"
+                          }
                         },
-                        "pagination": { "$ref": "#/components/schemas/PaginationMeta" }
+                        "pagination": {
+                          "$ref": "#/components/schemas/PaginationMeta"
+                        }
                       }
                     }
                   }
@@ -1014,21 +2048,43 @@
               }
             }
           },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "401": { "$ref": "#/components/responses/Unauthorized" },
-          "403": { "$ref": "#/components/responses/Forbidden" },
-          "500": { "$ref": "#/components/responses/InternalServerError" }
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
         }
       }
     },
     "/products/{id}": {
       "get": {
-        "tags": ["Products"],
+        "tags": [
+          "Products"
+        ],
         "summary": "Get product details by ID within the authenticated shop",
         "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER, CASHIER. Returns 404 if the product does not belong to the authenticated shop.",
-        "security": [{ "bearerAuth": [] }],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
-          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
         ],
         "responses": {
           "200": {
@@ -1038,34 +2094,68 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "success": { "type": "boolean", "example": true },
-                    "message": { "type": "string", "example": "Product retrieved successfully." },
-                    "data": { "$ref": "#/components/schemas/Product" }
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Product retrieved successfully."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Product"
+                    }
                   }
                 }
               }
             }
           },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "401": { "$ref": "#/components/responses/Unauthorized" },
-          "403": { "$ref": "#/components/responses/Forbidden" },
-          "404": { "$ref": "#/components/responses/NotFound" },
-          "500": { "$ref": "#/components/responses/InternalServerError" }
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
         }
       },
       "put": {
-        "tags": ["Products"],
+        "tags": [
+          "Products"
+        ],
         "summary": "Update a product in the authenticated shop",
         "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER. Validates category ownership and SKU uniqueness within the shop.",
-        "security": [{ "bearerAuth": [] }],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
-          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
         ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/UpdateProductRequest" },
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProductRequest"
+              },
               "example": {
                 "name": "Fresh Whole Milk 1L",
                 "purchasePrice": 58,
@@ -1083,9 +2173,331 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Product updated successfully."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Product"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Delete a product without inventory or transactional dependencies",
+        "description": "Requires JWT Bearer authentication. Allowed role: OWNER only. Returns 409 Conflict if the product has inventory, purchase, batch, sale, or return records.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Product deleted successfully",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": true,
+                  "message": "Product deleted successfully."
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/products/{id}/status": {
+      "patch": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Activate or deactivate a product",
+        "description": "Requires JWT Bearer authentication. Allowed role: OWNER only.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProductStatusRequest"
+              },
+              "example": {
+                "status": "INACTIVE"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Product status updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Product status updated to INACTIVE."
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Product"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/suppliers": {
+      "post": {
+        "tags": ["Suppliers"],
+        "summary": "Create a new supplier in the authenticated shop",
+        "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER. Rejects client-supplied shopId and duplicate supplier names within the shop.",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateSupplierRequest" },
+              "example": {
+                "name": "ABC Trading",
+                "contactPerson": "Abebe Kebede",
+                "email": "abc@example.com",
+                "phone": "+251911223344",
+                "alternativePhone": "+251922334455",
+                "address": "Bahir Dar, Ethiopia",
+                "description": "Wholesale product supplier"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Supplier created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
                     "success": { "type": "boolean", "example": true },
-                    "message": { "type": "string", "example": "Product updated successfully." },
-                    "data": { "$ref": "#/components/schemas/Product" }
+                    "message": { "type": "string", "example": "Supplier created successfully." },
+                    "data": { "$ref": "#/components/schemas/Supplier" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      },
+      "get": {
+        "tags": ["Suppliers"],
+        "summary": "List suppliers belonging to the authenticated shop",
+        "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER. Supports pagination, search by name/phone/email, status filter, and sorting.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 }, "example": 1 },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 }, "example": 10 },
+          { "name": "search", "in": "query", "description": "Search by supplier name, phone, alternativePhone, or email", "schema": { "type": "string" }, "example": "ABC" },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["ACTIVE", "INACTIVE"] }, "example": "ACTIVE" },
+          { "name": "sortBy", "in": "query", "schema": { "type": "string", "enum": ["name", "createdAt"], "default": "createdAt" }, "example": "name" },
+          { "name": "order", "in": "query", "schema": { "type": "string", "enum": ["asc", "desc"], "default": "desc" }, "example": "asc" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Suppliers retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Suppliers retrieved successfully." },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "suppliers": {
+                          "type": "array",
+                          "items": { "$ref": "#/components/schemas/Supplier" }
+                        },
+                        "pagination": { "$ref": "#/components/schemas/PaginationMeta" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/suppliers/{id}": {
+      "get": {
+        "tags": ["Suppliers"],
+        "summary": "Get supplier details by ID within the authenticated shop",
+        "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER. Returns 404 when the supplier does not belong to the authenticated shop.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Supplier retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Supplier retrieved successfully." },
+                    "data": { "$ref": "#/components/schemas/Supplier" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      },
+      "put": {
+        "tags": ["Suppliers"],
+        "summary": "Update a supplier in the authenticated shop",
+        "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER. Does not allow changing shopId or status.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateSupplierRequest" },
+              "example": {
+                "name": "ABC Trading PLC",
+                "contactPerson": "Abebe Kebede",
+                "phone": "+251911223344",
+                "address": "Bahir Dar, Ethiopia"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Supplier updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Supplier updated successfully." },
+                    "data": { "$ref": "#/components/schemas/Supplier" }
                   }
                 }
               }
@@ -1100,21 +2512,21 @@
         }
       },
       "delete": {
-        "tags": ["Products"],
-        "summary": "Delete a product without inventory or transactional dependencies",
-        "description": "Requires JWT Bearer authentication. Allowed role: OWNER only. Returns 409 Conflict if the product has inventory, purchase, batch, sale, or return records.",
+        "tags": ["Suppliers"],
+        "summary": "Delete a supplier without linked purchase records",
+        "description": "Requires JWT Bearer authentication. Allowed role: OWNER only. Returns 409 Conflict if the supplier is referenced by any purchase records.",
         "security": [{ "bearerAuth": [] }],
         "parameters": [
           { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
         ],
         "responses": {
           "200": {
-            "description": "Product deleted successfully",
+            "description": "Supplier deleted successfully",
             "content": {
               "application/json": {
                 "example": {
                   "success": true,
-                  "message": "Product deleted successfully."
+                  "message": "Supplier deleted successfully."
                 }
               }
             }
@@ -1128,11 +2540,11 @@
         }
       }
     },
-    "/products/{id}/status": {
+    "/suppliers/{id}/status": {
       "patch": {
-        "tags": ["Products"],
-        "summary": "Activate or deactivate a product",
-        "description": "Requires JWT Bearer authentication. Allowed role: OWNER only.",
+        "tags": ["Suppliers"],
+        "summary": "Activate or deactivate a supplier",
+        "description": "Requires JWT Bearer authentication. Allowed role: OWNER only. Records SUPPLIER_ACTIVATED or SUPPLIER_DEACTIVATED in AuditLog.",
         "security": [{ "bearerAuth": [] }],
         "parameters": [
           { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
@@ -1141,22 +2553,22 @@
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/UpdateProductStatusRequest" },
+              "schema": { "$ref": "#/components/schemas/UpdateSupplierStatusRequest" },
               "example": { "status": "INACTIVE" }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Product status updated successfully",
+            "description": "Supplier status updated successfully",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
                     "success": { "type": "boolean", "example": true },
-                    "message": { "type": "string", "example": "Product status updated to INACTIVE." },
-                    "data": { "$ref": "#/components/schemas/Product" }
+                    "message": { "type": "string", "example": "Supplier status updated to INACTIVE." },
+                    "data": { "$ref": "#/components/schemas/Supplier" }
                   }
                 }
               }
