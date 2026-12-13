@@ -56,10 +56,17 @@ enum SaleStatus {
   REFUNDED
 }
 
+enum SalePaymentStatus {
+  UNPAID
+  PARTIALLY_PAID
+  PAID
+}
+
 enum PaymentMethod {
   CASH
   BANK_TRANSFER
   MOBILE_MONEY
+  OTHER
 }
 
 enum PaymentStatus {
@@ -67,6 +74,7 @@ enum PaymentStatus {
   PENDING
   FAILED
   VOIDED
+  REFUNDED
 }
 
 enum ReturnStatus {
@@ -90,6 +98,7 @@ enum AlertStatus {
 enum InventoryMovementType {
   PURCHASE_RECEIVED
   SALE
+  SALE_CANCELLED
   RETURN
   ADJUSTMENT
 }
@@ -151,6 +160,7 @@ model User {
   returns   Return[]
   auditLogs AuditLog[]
   inventoryMovements InventoryMovement[]
+  payments  Payment[]
 
   @@unique([id, shopId])
   @@index([shopId, role])
@@ -358,9 +368,14 @@ model Sale {
   subtotal    Decimal    @db.Decimal(12, 2)
   discount    Decimal    @default(0) @db.Decimal(12, 2)
   totalAmount Decimal    @db.Decimal(12, 2)
-  status      SaleStatus @default(COMPLETED)
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  totalCogs   Decimal    @default(0) @db.Decimal(12, 2)
+  profit      Decimal    @default(0) @db.Decimal(12, 2)
+  notes         String?           @db.Text
+  status        SaleStatus        @default(COMPLETED)
+  paymentStatus SalePaymentStatus @default(UNPAID)
+  cancelledAt   DateTime?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
 
   shop     Shop       @relation(fields: [shopId], references: [id], onDelete: Restrict)
   user     User       @relation(fields: [userId, shopId], references: [id, shopId], onDelete: Restrict)
@@ -373,6 +388,7 @@ model Sale {
   @@index([shopId, saleDate])
   @@index([shopId, userId])
   @@index([shopId, status])
+  @@index([shopId, paymentStatus])
   @@map("sales")
 }
 
@@ -429,18 +445,25 @@ model Payment {
   id              String        @id @default(uuid()) @db.Uuid
   shopId          String        @db.Uuid
   saleId          String        @db.Uuid
+  userId          String?       @db.Uuid
   amount          Decimal       @db.Decimal(12, 2)
   paymentMethod   PaymentMethod
   paymentDate     DateTime      @default(now())
   referenceNumber String?       @db.VarChar(100)
+  notes           String?       @db.Text
   status          PaymentStatus @default(COMPLETED)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
-  shop Shop @relation(fields: [shopId], references: [id], onDelete: Restrict)
-  sale Sale @relation(fields: [saleId, shopId], references: [id, shopId], onDelete: Cascade)
+  shop Shop  @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  sale Sale  @relation(fields: [saleId, shopId], references: [id, shopId], onDelete: Cascade)
+  user User? @relation(fields: [userId, shopId], references: [id, shopId], onDelete: Restrict)
 
   @@index([shopId, saleId])
+  @@index([shopId, userId])
   @@index([shopId, paymentDate])
   @@index([shopId, paymentMethod])
+  @@index([shopId, status])
   @@map("payments")
 }
 

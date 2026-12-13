@@ -1,0 +1,217 @@
+{
+  "info": {
+    "name": "Smart Business Management System - Sales Management",
+    "_postman_id": "b1f8d320-94c1-4a77-8e52-202612130008",
+    "description": "Positive, negative, RBAC, FIFO COGS/profit, receipt, cancellation, and multi-tenant isolation test collection for Sales Management APIs.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1", "type": "string" },
+    { "key": "ownerToken", "value": "", "type": "string" },
+    { "key": "managerToken", "value": "", "type": "string" },
+    { "key": "cashierToken", "value": "", "type": "string" },
+    { "key": "ownerTokenB", "value": "", "type": "string" },
+    { "key": "productId", "value": "", "type": "string" },
+    { "key": "productIdB", "value": "", "type": "string" },
+    { "key": "saleId", "value": "", "type": "string" },
+    { "key": "saleIdB", "value": "", "type": "string" },
+    { "key": "ownerSaleId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "00 - Setup Tokens & Products",
+      "item": [
+        {
+          "name": "Setup: Login Shop A OWNER",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "const r = pm.response.json(); if (r.data?.token) pm.collectionVariables.set('ownerToken', r.data.token);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"owner.sunrise@example.com\",\n  \"password\": \"DevPassword!2026\"\n}" }, "url": "{{baseUrl}}/auth/login" }
+        },
+        {
+          "name": "Setup: Login Shop A MANAGER",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "const r = pm.response.json(); if (r.data?.token) pm.collectionVariables.set('managerToken', r.data.token);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"manager.sunrise@example.com\",\n  \"password\": \"DevPassword!2026\"\n}" }, "url": "{{baseUrl}}/auth/login" }
+        },
+        {
+          "name": "Setup: Login Shop A CASHIER",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "const r = pm.response.json(); if (r.data?.token) pm.collectionVariables.set('cashierToken', r.data.token);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"cashier.sunrise@example.com\",\n  \"password\": \"DevPassword!2026\"\n}" }, "url": "{{baseUrl}}/auth/login" }
+        },
+        {
+          "name": "Setup: Login Shop B OWNER",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "const r = pm.response.json(); if (r.data?.token) pm.collectionVariables.set('ownerTokenB', r.data.token);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"owner.bluepeak@example.com\",\n  \"password\": \"DevPassword!2026\"\n}" }, "url": "{{baseUrl}}/auth/login" }
+        },
+        {
+          "name": "Setup: Capture Shop A productId",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "const r = pm.response.json(); if (r.data?.products?.length) pm.collectionVariables.set('productId', r.data.products[0].id);"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }], "url": "{{baseUrl}}/products" }
+        },
+        {
+          "name": "Setup: Capture Shop B productIdB",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "const r = pm.response.json(); if (r.data?.products?.length) pm.collectionVariables.set('productIdB', r.data.products[0].id);"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{ownerTokenB}}" }], "url": "{{baseUrl}}/products" }
+        },
+        {
+          "name": "Setup: Create Shop B sale (captures saleIdB)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));", "const r = pm.response.json(); if (r.data?.id) pm.collectionVariables.set('saleIdB', r.data.id);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{ownerTokenB}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"items\": [{ \"productId\": \"{{productIdB}}\", \"quantity\": 1 }],\n  \"notes\": \"Shop B sale\"\n}" }, "url": "{{baseUrl}}/sales" }
+        },
+        {
+          "name": "Setup: Create Owner Sale in Shop A (captures ownerSaleId)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));", "const r = pm.response.json(); if (r.data?.id) pm.collectionVariables.set('ownerSaleId', r.data.id);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"items\": [{ \"productId\": \"{{productId}}\", \"quantity\": 1 }],\n  \"notes\": \"Owner sale\"\n}" }, "url": "{{baseUrl}}/sales" }
+        }
+      ]
+    },
+    {
+      "name": "01 - Positive Sales & FIFO Tests",
+      "item": [
+        {
+          "name": "1. Create sale (as Cashier)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201 Created', () => pm.response.to.have.status(201));",
+                  "const res = pm.response.json();",
+                  "pm.test('Sale has saleNumber, totalAmount, totalCogs, profit', () => {",
+                  "  pm.expect(res.data.saleNumber).to.include('SALE-');",
+                  "  pm.expect(res.data.totalCogs).to.be.a('number');",
+                  "  pm.expect(res.data.profit).to.eql(res.data.totalAmount - res.data.totalCogs);",
+                  "});",
+                  "if (res.data && res.data.id) { pm.collectionVariables.set('saleId', res.data.id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{cashierToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"items\": [{ \"productId\": \"{{productId}}\", \"quantity\": 2 }],\n  \"notes\": \"Customer purchase\"\n}" },
+            "url": "{{baseUrl}}/sales"
+          }
+        },
+        {
+          "name": "2. List sales",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }], "url": "{{baseUrl}}/sales?page=1&limit=10&sortBy=createdAt&order=desc" }
+        },
+        {
+          "name": "3. Search sales",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }], "url": "{{baseUrl}}/sales?search=SALE-" }
+        },
+        {
+          "name": "4. Filter by date",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }], "url": "{{baseUrl}}/sales?startDate=2026-12-01&endDate=2026-12-31" }
+        },
+        {
+          "name": "5. Filter by status",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }], "url": "{{baseUrl}}/sales?status=COMPLETED" }
+        },
+        {
+          "name": "6. Get sale details",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json().data.id).to.eql(pm.collectionVariables.get('saleId'));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }], "url": "{{baseUrl}}/sales/{{saleId}}" }
+        },
+        {
+          "name": "7. Get sale items",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json().data.items[0].batchConsumptions).to.be.an('array').and.not.be.empty;"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{cashierToken}}" }], "url": "{{baseUrl}}/sales/{{saleId}}/items" }
+        },
+        {
+          "name": "8. Get receipt data",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json().data.shop.shopName).to.be.a('string');"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{cashierToken}}" }], "url": "{{baseUrl}}/sales/{{saleId}}/receipt" }
+        },
+        {
+          "name": "15. Cashier own sales",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "const sales = pm.response.json().data.sales;", "sales.forEach(s => pm.expect(s.id).to.not.eql(pm.collectionVariables.get('ownerSaleId')));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{cashierToken}}" }], "url": "{{baseUrl}}/sales" }
+        },
+        {
+          "name": "20. Verify FIFO batch consumption",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }], "url": "{{baseUrl}}/inventory/{{productId}}/batches?includeExhausted=true" }
+        },
+        {
+          "name": "21. Verify inventory movement",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }], "url": "{{baseUrl}}/inventory/movements?productId={{productId}}&movementType=SALE" }
+        }
+      ]
+    },
+    {
+      "name": "02 - Negative, RBAC & Isolation Tests",
+      "item": [
+        {
+          "name": "10. Insufficient stock",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('409 Conflict', () => pm.response.to.have.status(409));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"items\": [{ \"productId\": \"{{productId}}\", \"quantity\": 999999 }]\n}" }, "url": "{{baseUrl}}/sales" }
+        },
+        {
+          "name": "11. Invalid product",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('400 Bad Request', () => pm.response.to.have.status(400));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"items\": [{ \"productId\": \"invalid-uuid\", \"quantity\": 1 }]\n}" }, "url": "{{baseUrl}}/sales" }
+        },
+        {
+          "name": "12. Cross-tenant product",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('404 Not Found', () => pm.response.to.have.status(404));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"items\": [{ \"productId\": \"{{productIdB}}\", \"quantity\": 1 }]\n}" }, "url": "{{baseUrl}}/sales" }
+        },
+        {
+          "name": "13. Unauthenticated request",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"] } }],
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/sales" }
+        },
+        {
+          "name": "14. Invalid UUID",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('400 Bad Request', () => pm.response.to.have.status(400));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }], "url": "{{baseUrl}}/sales/not-a-uuid" }
+        },
+        {
+          "name": "16. Cashier cannot view another user's sale",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('403 Forbidden', () => pm.response.to.have.status(403));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{cashierToken}}" }], "url": "{{baseUrl}}/sales/{{ownerSaleId}}" }
+        },
+        {
+          "name": "17. Cross-tenant sale access",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('404 Not Found', () => pm.response.to.have.status(404));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }], "url": "{{baseUrl}}/sales/{{saleIdB}}" }
+        },
+        {
+          "name": "18. Manager cancellation denial",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('403 Forbidden', () => pm.response.to.have.status(403));"] } }],
+          "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }], "url": "{{baseUrl}}/sales/{{saleId}}/cancel" }
+        },
+        {
+          "name": "9. Cancel sale (Owner)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json().data.status).to.eql('CANCELLED');"] } }],
+          "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }], "url": "{{baseUrl}}/sales/{{saleId}}/cancel" }
+        },
+        {
+          "name": "19. Duplicate cancellation",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('409 Conflict', () => pm.response.to.have.status(409));"] } }],
+          "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }], "url": "{{baseUrl}}/sales/{{saleId}}/cancel" }
+        },
+        {
+          "name": "22. Concurrent sales against limited stock (Run via Collection Runner / Parallel Test)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('201 or 409 under concurrent stock contention', () => pm.expect([201, 409]).to.include(pm.response.code));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"items\": [{ \"productId\": \"{{productId}}\", \"quantity\": 1 }],\n  \"notes\": \"Concurrent stock check\"\n}" },
+            "url": "{{baseUrl}}/sales"
+          }
+        }
+      ]
+    }
+  ]
+}

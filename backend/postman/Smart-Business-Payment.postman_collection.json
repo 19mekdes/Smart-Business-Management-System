@@ -1,0 +1,310 @@
+{
+  "info": {
+    "name": "Smart Business Management System - Payment Management",
+    "_postman_id": "c3e9a501-55b4-4f19-9a88-202612130009",
+    "description": "Positive, negative, partial/full payment, overpayment protection, RBAC, and multi-tenant isolation tests for Payment Management APIs.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1", "type": "string" },
+    { "key": "ownerToken", "value": "", "type": "string" },
+    { "key": "managerToken", "value": "", "type": "string" },
+    { "key": "cashierToken", "value": "", "type": "string" },
+    { "key": "ownerTokenB", "value": "", "type": "string" },
+    { "key": "saleId", "value": "", "type": "string" },
+    { "key": "saleIdB", "value": "", "type": "string" },
+    { "key": "paymentId", "value": "", "type": "string" },
+    { "key": "productId", "value": "", "type": "string" },
+    { "key": "productIdB", "value": "", "type": "string" },
+    { "key": "partialSaleId", "value": "", "type": "string" },
+    { "key": "cancelledSaleId", "value": "", "type": "string" },
+    { "key": "ownerSaleId", "value": "", "type": "string" },
+    { "key": "ownerPaymentId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "00 - Setup Tokens & Test Sales",
+      "item": [
+        {
+          "name": "Setup: Login Shop A OWNER",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "const r = pm.response.json(); if (r.data?.token) pm.collectionVariables.set('ownerToken', r.data.token);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"owner.sunrise@example.com\",\n  \"password\": \"DevPassword!2026\"\n}" }, "url": "{{baseUrl}}/auth/login" }
+        },
+        {
+          "name": "Setup: Login Shop A MANAGER",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "const r = pm.response.json(); if (r.data?.token) pm.collectionVariables.set('managerToken', r.data.token);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"manager.sunrise@example.com\",\n  \"password\": \"DevPassword!2026\"\n}" }, "url": "{{baseUrl}}/auth/login" }
+        },
+        {
+          "name": "Setup: Login Shop A CASHIER",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "const r = pm.response.json(); if (r.data?.token) pm.collectionVariables.set('cashierToken', r.data.token);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"cashier.sunrise@example.com\",\n  \"password\": \"DevPassword!2026\"\n}" }, "url": "{{baseUrl}}/auth/login" }
+        },
+        {
+          "name": "Setup: Login Shop B OWNER",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "const r = pm.response.json(); if (r.data?.token) pm.collectionVariables.set('ownerTokenB', r.data.token);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"owner.bluepeak@example.com\",\n  \"password\": \"DevPassword!2026\"\n}" }, "url": "{{baseUrl}}/auth/login" }
+        },
+        {
+          "name": "Setup: Capture Shop A productId",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "const r = pm.response.json(); if (r.data?.products?.length) pm.collectionVariables.set('productId', r.data.products[0].id);"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }], "url": "{{baseUrl}}/products" }
+        },
+        {
+          "name": "Setup: Capture Shop B productIdB",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "const r = pm.response.json(); if (r.data?.products?.length) pm.collectionVariables.set('productIdB', r.data.products[0].id);"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{ownerTokenB}}" }], "url": "{{baseUrl}}/products" }
+        },
+        {
+          "name": "Setup: Create Cashier Sale 1 (full payment target -> saleId)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));", "const r = pm.response.json(); if (r.data?.id) pm.collectionVariables.set('saleId', r.data.id);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{cashierToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"items\": [{ \"productId\": \"{{productId}}\", \"quantity\": 2 }],\n  \"notes\": \"Full payment sale\"\n}" }, "url": "{{baseUrl}}/sales" }
+        },
+        {
+          "name": "Setup: Create Cashier Sale 2 (partial payments target -> partialSaleId)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));", "const r = pm.response.json(); if (r.data?.id) pm.collectionVariables.set('partialSaleId', r.data.id);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{cashierToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"items\": [{ \"productId\": \"{{productId}}\", \"quantity\": 2 }],\n  \"notes\": \"Partial payment sale\"\n}" }, "url": "{{baseUrl}}/sales" }
+        },
+        {
+          "name": "Setup: Create Owner Sale (ownerSaleId)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));", "const r = pm.response.json(); if (r.data?.id) pm.collectionVariables.set('ownerSaleId', r.data.id);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"items\": [{ \"productId\": \"{{productId}}\", \"quantity\": 1 }],\n  \"notes\": \"Owner sale\"\n}" }, "url": "{{baseUrl}}/sales" }
+        },
+        {
+          "name": "Setup: Create & Cancel Sale (cancelledSaleId)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));", "const r = pm.response.json(); if (r.data?.id) pm.collectionVariables.set('cancelledSaleId', r.data.id);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"items\": [{ \"productId\": \"{{productId}}\", \"quantity\": 1 }]\n}" }, "url": "{{baseUrl}}/sales" }
+        },
+        {
+          "name": "Setup: Cancel cancelledSaleId",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }], "url": "{{baseUrl}}/sales/{{cancelledSaleId}}/cancel" }
+        },
+        {
+          "name": "Setup: Create Shop B Sale (saleIdB)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));", "const r = pm.response.json(); if (r.data?.id) pm.collectionVariables.set('saleIdB', r.data.id);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{ownerTokenB}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"items\": [{ \"productId\": \"{{productIdB}}\", \"quantity\": 1 }]\n}" }, "url": "{{baseUrl}}/sales" }
+        }
+      ]
+    },
+    {
+      "name": "01 - Positive Payment Tests",
+      "item": [
+        {
+          "name": "1. Record a full payment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test('Sale is PAID', () => pm.expect(r.data.summary.paymentStatus).to.eql('PAID'));",
+                  "if (r.data?.payment?.id) pm.collectionVariables.set('paymentId', r.data.payment.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{cashierToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"saleId\": \"{{saleId}}\",\n  \"amount\": 50,\n  \"paymentMethod\": \"CASH\",\n  \"referenceNumber\": null,\n  \"notes\": \"Full cash payment\"\n}" },
+            "url": "{{baseUrl}}/payments"
+          }
+        },
+        {
+          "name": "2. Record a partial payment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.expect(pm.response.json().data.summary.paymentStatus).to.eql('PARTIALLY_PAID');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{cashierToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"saleId\": \"{{partialSaleId}}\",\n  \"amount\": 20,\n  \"paymentMethod\": \"CASH\",\n  \"notes\": \"First partial payment\"\n}" },
+            "url": "{{baseUrl}}/payments"
+          }
+        },
+        {
+          "name": "4. Verify the outstanding balance",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const s = pm.response.json().data;",
+                  "pm.expect(s.paidAmount).to.eql(20);",
+                  "pm.expect(s.outstandingAmount).to.eql(30);",
+                  "pm.expect(s.paymentStatus).to.eql('PARTIALLY_PAID');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{cashierToken}}" }],
+            "url": "{{baseUrl}}/sales/{{partialSaleId}}/payment-summary"
+          }
+        },
+        {
+          "name": "3. Record a second partial payment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.expect(pm.response.json().data.summary.paymentStatus).to.eql('PAID');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"saleId\": \"{{partialSaleId}}\",\n  \"amount\": 30,\n  \"paymentMethod\": \"MOBILE_MONEY\",\n  \"referenceNumber\": \"MM-REF-001\",\n  \"notes\": \"Final balance payment\"\n}" },
+            "url": "{{baseUrl}}/payments"
+          }
+        },
+        {
+          "name": "5. Verify the fully paid status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const s = pm.response.json().data;",
+                  "pm.expect(s.outstandingAmount).to.eql(0);",
+                  "pm.expect(s.paymentStatus).to.eql('PAID');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/sales/{{partialSaleId}}/payment-summary"
+          }
+        },
+        {
+          "name": "12. Verify payment history",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json().data.payments.length).to.eql(2);"] } }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{cashierToken}}" }],
+            "url": "{{baseUrl}}/sales/{{partialSaleId}}/payments"
+          }
+        },
+        {
+          "name": "13. Verify payment details",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json().data.id).to.eql(pm.collectionVariables.get('paymentId'));"] } }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{cashierToken}}" }],
+            "url": "{{baseUrl}}/payments/{{paymentId}}"
+          }
+        },
+        {
+          "name": "16. Verify Manager permissions (list payments)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }],
+            "url": "{{baseUrl}}/payments?page=1&limit=10"
+          }
+        },
+        {
+          "name": "17. Verify Owner permissions (record & list payments)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "if (r.data?.payment?.id) pm.collectionVariables.set('ownerPaymentId', r.data.payment.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"saleId\": \"{{ownerSaleId}}\",\n  \"amount\": 25,\n  \"paymentMethod\": \"BANK_TRANSFER\",\n  \"referenceNumber\": \"BT-1001\"\n}" },
+            "url": "{{baseUrl}}/payments"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Negative, RBAC & Isolation Tests",
+      "item": [
+        {
+          "name": "6. Reject zero payment",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('400 Bad Request', () => pm.response.to.have.status(400));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"saleId\": \"{{saleId}}\",\n  \"amount\": 0,\n  \"paymentMethod\": \"CASH\"\n}" }, "url": "{{baseUrl}}/payments" }
+        },
+        {
+          "name": "7. Reject negative payment",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('400 Bad Request', () => pm.response.to.have.status(400));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"saleId\": \"{{saleId}}\",\n  \"amount\": -10,\n  \"paymentMethod\": \"CASH\"\n}" }, "url": "{{baseUrl}}/payments" }
+        },
+        {
+          "name": "8. Reject invalid payment method",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('400 Bad Request', () => pm.response.to.have.status(400));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"saleId\": \"{{saleId}}\",\n  \"amount\": 10,\n  \"paymentMethod\": \"CRYPTO\"\n}" }, "url": "{{baseUrl}}/payments" }
+        },
+        {
+          "name": "9. Reject overpayment",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('409 Conflict', () => pm.response.to.have.status(409));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"saleId\": \"{{saleId}}\",\n  \"amount\": 10,\n  \"paymentMethod\": \"CASH\"\n}" }, "url": "{{baseUrl}}/payments" }
+        },
+        {
+          "name": "10. Reject payment for nonexistent sale",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('404 Not Found', () => pm.response.to.have.status(404));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"saleId\": \"00000000-0000-4000-8000-000000000000\",\n  \"amount\": 10,\n  \"paymentMethod\": \"CASH\"\n}" }, "url": "{{baseUrl}}/payments" }
+        },
+        {
+          "name": "11. Reject payment for cancelled sale",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('409 Conflict', () => pm.response.to.have.status(409));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"saleId\": \"{{cancelledSaleId}}\",\n  \"amount\": 10,\n  \"paymentMethod\": \"CASH\"\n}" }, "url": "{{baseUrl}}/payments" }
+        },
+        {
+          "name": "15a. Cashier denied listing all shop payments",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('403 Forbidden', () => pm.response.to.have.status(403));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{cashierToken}}" }], "url": "{{baseUrl}}/payments" }
+        },
+        {
+          "name": "15b. Cashier denied viewing another user's payment",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('403 Forbidden', () => pm.response.to.have.status(403));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{cashierToken}}" }], "url": "{{baseUrl}}/payments/{{ownerPaymentId}}" }
+        },
+        {
+          "name": "18. Cross-tenant access protection (Shop B sale payment)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('404 Not Found', () => pm.response.to.have.status(404));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"saleId\": \"{{saleIdB}}\",\n  \"amount\": 10,\n  \"paymentMethod\": \"CASH\"\n}" }, "url": "{{baseUrl}}/payments" }
+        },
+        {
+          "name": "19. Simultaneous payment check (Run in Collection Runner / Parallel)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('201 or 409 under concurrent payment lock', () => pm.expect([201, 409]).to.include(pm.response.code));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"saleId\": \"{{saleId}}\",\n  \"amount\": 10,\n  \"paymentMethod\": \"CASH\"\n}" }, "url": "{{baseUrl}}/payments" }
+        }
+      ]
+    }
+  ]
+}

@@ -47,6 +47,14 @@
     {
       "name": "Inventory",
       "description": "Read-focused multi-tenant inventory, FIFO batches, stock alerts, and movement history"
+    },
+    {
+      "name": "Sales",
+      "description": "Tenant-scoped POS sales, atomic FIFO batch consumption, COGS/profit calculation, receipts, and cancellation"
+    },
+    {
+      "name": "Payments",
+      "description": "Tenant-scoped manual payment recording, partial/full payments, balances, and payment history"
     }
   ],
   "components": {
@@ -877,7 +885,7 @@
               "unit": { "type": "string" }
             }
           },
-          "movementType": { "type": "string", "enum": ["PURCHASE_RECEIVED", "SALE", "RETURN", "ADJUSTMENT"] },
+          "movementType": { "type": "string", "enum": ["PURCHASE_RECEIVED", "SALE", "SALE_CANCELLED", "RETURN", "ADJUSTMENT"] },
           "quantityChange": { "type": "integer", "example": 20 },
           "previousQuantity": { "type": "integer", "nullable": true, "example": 80 },
           "newQuantity": { "type": "integer", "nullable": true, "example": 100 },
@@ -894,6 +902,197 @@
               "role": { "type": "string" }
             }
           }
+        }
+      },
+      "SaleItemInput": {
+        "type": "object",
+        "required": ["productId", "quantity"],
+        "additionalProperties": false,
+        "properties": {
+          "productId": { "type": "string", "format": "uuid" },
+          "quantity": { "type": "integer", "minimum": 1, "example": 7 }
+        }
+      },
+      "CreateSaleRequest": {
+        "type": "object",
+        "required": ["items"],
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/components/schemas/SaleItemInput" }
+          },
+          "notes": { "type": "string", "nullable": true, "maxLength": 1000, "example": "Customer purchase" }
+        }
+      },
+      "BatchConsumptionDetail": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "inventoryBatchId": { "type": "string", "format": "uuid" },
+          "quantityConsumed": { "type": "integer", "example": 5 },
+          "unitCost": { "type": "number", "format": "double", "example": 40 },
+          "lineCost": { "type": "number", "format": "double", "example": 200 },
+          "receivedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "SaleItemDetail": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "saleId": { "type": "string", "format": "uuid" },
+          "productId": { "type": "string", "format": "uuid" },
+          "product": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "name": { "type": "string" },
+              "sku": { "type": "string" },
+              "unit": { "type": "string" }
+            }
+          },
+          "quantity": { "type": "integer", "example": 7 },
+          "unitPrice": { "type": "number", "format": "double", "example": 75 },
+          "subtotal": { "type": "number", "format": "double", "example": 525 },
+          "fifoCost": { "type": "number", "format": "double", "example": 310 },
+          "batchConsumptions": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/BatchConsumptionDetail" }
+          }
+        }
+      },
+      "SaleDetail": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "shopId": { "type": "string", "format": "uuid" },
+          "userId": { "type": "string", "format": "uuid" },
+          "saleNumber": { "type": "string", "example": "SALE-20261213-A1B2C3" },
+          "saleDate": { "type": "string", "format": "date-time" },
+          "subtotal": { "type": "number", "format": "double", "example": 525 },
+          "discount": { "type": "number", "format": "double", "example": 0 },
+          "totalAmount": { "type": "number", "format": "double", "example": 525 },
+          "totalCogs": { "type": "number", "format": "double", "example": 310 },
+          "profit": { "type": "number", "format": "double", "example": 215 },
+          "notes": { "type": "string", "nullable": true, "example": "Customer purchase" },
+          "status": { "type": "string", "enum": ["COMPLETED", "PARTIAL", "CANCELLED", "REFUNDED"], "example": "COMPLETED" },
+          "cancelledAt": { "type": "string", "format": "date-time", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "cashier": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "fullName": { "type": "string" },
+              "email": { "type": "string" },
+              "role": { "type": "string", "enum": ["OWNER", "MANAGER", "CASHIER"] }
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/SaleItemDetail" }
+          }
+        }
+      },
+      "SaleReceipt": {
+        "type": "object",
+        "properties": {
+          "shop": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "shopName": { "type": "string" },
+              "email": { "type": "string" },
+              "phone": { "type": "string" },
+              "address": { "type": "string", "nullable": true }
+            }
+          },
+          "saleId": { "type": "string", "format": "uuid" },
+          "saleNumber": { "type": "string" },
+          "saleDate": { "type": "string", "format": "date-time" },
+          "status": { "type": "string" },
+          "cashier": {
+            "type": "object",
+            "properties": { "id": { "type": "string", "format": "uuid" }, "fullName": { "type": "string" } }
+          },
+          "items": { "type": "array", "items": { "type": "object" } },
+          "subtotal": { "type": "number" },
+          "discount": { "type": "number" },
+          "totalAmount": { "type": "number" },
+          "notes": { "type": "string", "nullable": true },
+          "paymentSummary": {
+            "type": "object",
+            "properties": {
+              "totalPaid": { "type": "number" },
+              "balanceDue": { "type": "number" },
+              "paymentsCount": { "type": "integer" },
+              "payments": { "type": "array", "items": { "type": "object" } }
+            }
+          }
+        }
+      },
+      "RecordPaymentRequest": {
+        "type": "object",
+        "required": ["saleId", "amount", "paymentMethod"],
+        "additionalProperties": false,
+        "properties": {
+          "saleId": { "type": "string", "format": "uuid" },
+          "amount": { "type": "number", "exclusiveMinimum": 0, "example": 300 },
+          "paymentMethod": { "type": "string", "enum": ["CASH", "BANK_TRANSFER", "MOBILE_MONEY", "OTHER"], "example": "CASH" },
+          "referenceNumber": { "type": "string", "nullable": true, "maxLength": 100, "example": null },
+          "notes": { "type": "string", "nullable": true, "maxLength": 1000, "example": "First partial payment" },
+          "paymentDate": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Payment": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "shopId": { "type": "string", "format": "uuid" },
+          "saleId": { "type": "string", "format": "uuid" },
+          "userId": { "type": "string", "format": "uuid", "nullable": true },
+          "amount": { "type": "number", "format": "double", "example": 300 },
+          "paymentMethod": { "type": "string", "enum": ["CASH", "BANK_TRANSFER", "MOBILE_MONEY", "OTHER"], "example": "CASH" },
+          "paymentDate": { "type": "string", "format": "date-time" },
+          "referenceNumber": { "type": "string", "nullable": true },
+          "notes": { "type": "string", "nullable": true, "example": "First partial payment" },
+          "status": { "type": "string", "enum": ["COMPLETED", "PENDING", "FAILED", "VOIDED", "REFUNDED"], "example": "COMPLETED" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "sale": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "saleNumber": { "type": "string" },
+              "totalAmount": { "type": "number", "format": "double" },
+              "status": { "type": "string" },
+              "paymentStatus": { "type": "string", "enum": ["UNPAID", "PARTIALLY_PAID", "PAID"] }
+            }
+          },
+          "recordedBy": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "fullName": { "type": "string" },
+              "email": { "type": "string" },
+              "role": { "type": "string" }
+            }
+          }
+        }
+      },
+      "SalePaymentSummary": {
+        "type": "object",
+        "properties": {
+          "saleId": { "type": "string", "format": "uuid" },
+          "saleNumber": { "type": "string", "example": "SALE-20261213-A1B2C3" },
+          "saleStatus": { "type": "string", "enum": ["COMPLETED", "PARTIAL", "CANCELLED", "REFUNDED"] },
+          "totalAmount": { "type": "number", "format": "double", "example": 1000 },
+          "paidAmount": { "type": "number", "format": "double", "example": 300 },
+          "outstandingAmount": { "type": "number", "format": "double", "example": 700 },
+          "paymentStatus": { "type": "string", "enum": ["UNPAID", "PARTIALLY_PAID", "PAID"], "example": "PARTIALLY_PAID" },
+          "completedPaymentsCount": { "type": "integer", "example": 1 }
         }
       }
     },
@@ -3251,6 +3450,451 @@
                         "pagination": { "$ref": "#/components/schemas/PaginationMeta" }
                       }
                     }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/sales": {
+      "post": {
+        "tags": ["Sales"],
+        "summary": "Create and process a sale with FIFO inventory consumption",
+        "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER, CASHIER. Locks Inventory and InventoryBatch rows with SELECT ... FOR UPDATE inside a single Prisma transaction, validates ACTIVE products and stock availability (409 on insufficient stock), uses DB sellingPrice, consumes oldest FIFO batches first (receivedAt ASC, id ASC), creates Sale, SaleItem, BatchConsumption, SALE InventoryMovement, and SALE_CREATED AuditLog records, and calculates totalAmount, totalCogs, and profit with Prisma.Decimal.",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateSaleRequest" },
+              "example": {
+                "items": [{ "productId": "9c21d4f0-1a3b-4d91-9a14-1f45c7d82311", "quantity": 7 }],
+                "notes": "Customer purchase"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Sale processed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Sale processed successfully." },
+                    "data": { "$ref": "#/components/schemas/SaleDetail" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": {
+            "description": "Insufficient stock or concurrent inventory conflict",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+                "example": { "success": false, "message": "Insufficient stock for product \"Spring Mineral Water 1L\". Available: 5, requested: 7." }
+              }
+            }
+          },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      },
+      "get": {
+        "tags": ["Sales"],
+        "summary": "List sales belonging to the authenticated shop",
+        "description": "Requires JWT Bearer authentication. OWNER and MANAGER see all shop sales; CASHIER sees own sales only.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } },
+          { "name": "search", "in": "query", "description": "Search by saleNumber", "schema": { "type": "string" } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["COMPLETED", "PARTIAL", "CANCELLED", "REFUNDED"] } },
+          { "name": "userId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "startDate", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "endDate", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "sortBy", "in": "query", "schema": { "type": "string", "enum": ["saleDate", "createdAt"], "default": "createdAt" } },
+          { "name": "order", "in": "query", "schema": { "type": "string", "enum": ["asc", "desc"], "default": "desc" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sales retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Sales retrieved successfully." },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "sales": { "type": "array", "items": { "type": "object" } },
+                        "pagination": { "$ref": "#/components/schemas/PaginationMeta" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/sales/{id}": {
+      "get": {
+        "tags": ["Sales"],
+        "summary": "Get full sale details including items, FIFO COGS, and profit",
+        "description": "Requires JWT Bearer authentication. OWNER and MANAGER can view any shop sale; CASHIER can view own sales only (403 on other users' sales). Cross-shop access returns 404.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sale retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Sale retrieved successfully." },
+                    "data": { "$ref": "#/components/schemas/SaleDetail" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/sales/{id}/items": {
+      "get": {
+        "tags": ["Sales"],
+        "summary": "Get line items and FIFO BatchConsumption records for a sale",
+        "description": "Requires JWT Bearer authentication. OWNER/MANAGER or owning CASHIER only.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sale items retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Sale items retrieved successfully." },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "saleId": { "type": "string", "format": "uuid" },
+                        "saleNumber": { "type": "string" },
+                        "items": { "type": "array", "items": { "$ref": "#/components/schemas/SaleItemDetail" } }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/sales/{id}/receipt": {
+      "get": {
+        "tags": ["Sales"],
+        "summary": "Get structured receipt data for a sale",
+        "description": "Requires JWT Bearer authentication. OWNER/MANAGER or owning CASHIER only. Returns shop info, sale items, totals, and payment summary.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sale receipt retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Sale receipt retrieved successfully." },
+                    "data": { "$ref": "#/components/schemas/SaleReceipt" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/sales/{id}/cancel": {
+      "patch": {
+        "tags": ["Sales"],
+        "summary": "Cancel a sale atomically and restore original FIFO batch quantities",
+        "description": "Requires JWT Bearer authentication. Allowed role: OWNER only. Prevents cancelling already cancelled/refunded sales (409), sales with Return records (409), or sales with active/completed Payment records (409). Restores InventoryBatch.remainingQuantity, Inventory.quantity, writes SALE_CANCELLED InventoryMovement and SALE_CANCELLED AuditLog inside one transaction without deleting the sale.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sale cancelled successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Sale cancelled successfully." },
+                    "data": { "$ref": "#/components/schemas/SaleDetail" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/payments": {
+      "post": {
+        "tags": ["Payments"],
+        "summary": "Record a manual payment against an existing sale",
+        "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER, CASHIER (for own sales only). Immediately records a COMPLETED manual payment inside an atomic transaction locked via SELECT ... FOR UPDATE on the Sale row, rejects overpayments (409) and cancelled/refunded sales (409), updates Sale.paymentStatus (UNPAID / PARTIALLY_PAID / PAID), writes PAYMENT_CREATED to AuditLog, and returns the created payment and updated summary.",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RecordPaymentRequest" },
+              "example": {
+                "saleId": "9c21d4f0-1a3b-4d91-9a14-1f45c7d82311",
+                "amount": 300,
+                "paymentMethod": "CASH",
+                "referenceNumber": null,
+                "notes": "First partial payment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Payment recorded successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Payment recorded successfully." },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "payment": { "$ref": "#/components/schemas/Payment" },
+                        "summary": { "$ref": "#/components/schemas/SalePaymentSummary" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": {
+            "description": "Overpayment or invalid sale status (cancelled/refunded/already paid)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+                "example": { "success": false, "message": "Payment amount (500.00) exceeds the outstanding balance (200.00)." }
+              }
+            }
+          },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      },
+      "get": {
+        "tags": ["Payments"],
+        "summary": "List and filter payments belonging to the authenticated shop",
+        "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER. Cashiers are denied (403).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } },
+          { "name": "search", "in": "query", "description": "Search by payment referenceNumber or saleNumber", "schema": { "type": "string" } },
+          { "name": "saleId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "paymentMethod", "in": "query", "schema": { "type": "string", "enum": ["CASH", "BANK_TRANSFER", "MOBILE_MONEY", "OTHER"] } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["COMPLETED", "PENDING", "FAILED", "VOIDED", "REFUNDED"] } },
+          { "name": "startDate", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "endDate", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "sortBy", "in": "query", "schema": { "type": "string", "enum": ["paymentDate", "createdAt", "amount"], "default": "paymentDate" } },
+          { "name": "order", "in": "query", "schema": { "type": "string", "enum": ["asc", "desc"], "default": "desc" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Payments retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Payments retrieved successfully." },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "payments": { "type": "array", "items": { "$ref": "#/components/schemas/Payment" } },
+                        "pagination": { "$ref": "#/components/schemas/PaginationMeta" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/payments/{id}": {
+      "get": {
+        "tags": ["Payments"],
+        "summary": "Get payment details by ID",
+        "description": "Requires JWT Bearer authentication. OWNER and MANAGER can view any payment in their shop; CASHIER can view only payment records they created (403 otherwise). Cross-shop access returns 404.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Payment retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Payment retrieved successfully." },
+                    "data": { "$ref": "#/components/schemas/Payment" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/sales/{saleId}/payments": {
+      "get": {
+        "tags": ["Payments"],
+        "summary": "Get payment history and summary for a sale",
+        "description": "Requires JWT Bearer authentication. OWNER and MANAGER can view any shop sale's payments; CASHIER can view payments for own sales only (403 otherwise).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "saleId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sale payments retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Sale payments retrieved successfully." },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "summary": { "$ref": "#/components/schemas/SalePaymentSummary" },
+                        "payments": { "type": "array", "items": { "$ref": "#/components/schemas/Payment" } }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/sales/{saleId}/payment-summary": {
+      "get": {
+        "tags": ["Payments"],
+        "summary": "Get paid amount, outstanding balance, and payment status for a sale",
+        "description": "Requires JWT Bearer authentication. OWNER and MANAGER can view any shop sale summary; CASHIER can view summary for own sales only (403 otherwise).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "saleId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sale payment summary retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Sale payment summary retrieved successfully." },
+                    "data": { "$ref": "#/components/schemas/SalePaymentSummary" }
                   }
                 }
               }
