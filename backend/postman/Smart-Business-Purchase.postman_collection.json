@@ -1,0 +1,513 @@
+{
+  "info": {
+    "name": "Smart Business Management System - Purchase Management",
+    "_postman_id": "f6b4a109-33c2-4e89-a101-202612130006",
+    "description": "Positive, negative, RBAC, lifecycle, FIFO batch creation, and multi-tenant isolation test collection for Purchase Management APIs.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1", "type": "string" },
+    { "key": "ownerToken", "value": "", "type": "string" },
+    { "key": "managerToken", "value": "", "type": "string" },
+    { "key": "cashierToken", "value": "", "type": "string" },
+    { "key": "ownerTokenB", "value": "", "type": "string" },
+    { "key": "supplierId", "value": "", "type": "string" },
+    { "key": "productId", "value": "", "type": "string" },
+    { "key": "purchaseId", "value": "", "type": "string" },
+    { "key": "productId2", "value": "", "type": "string" },
+    { "key": "supplierIdB", "value": "", "type": "string" },
+    { "key": "productIdB", "value": "", "type": "string" },
+    { "key": "draftPurchaseToCancelId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "00 - Setup Tokens, Suppliers & Products",
+      "item": [
+        {
+          "name": "Setup: Login Shop A OWNER",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.token) { pm.collectionVariables.set('ownerToken', res.data.token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"owner.sunrise@example.com\",\n  \"password\": \"DevPassword!2026\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Setup: Login Shop A MANAGER",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.token) { pm.collectionVariables.set('managerToken', res.data.token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"manager.sunrise@example.com\",\n  \"password\": \"DevPassword!2026\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Setup: Login Shop A CASHIER",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.token) { pm.collectionVariables.set('cashierToken', res.data.token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"cashier.sunrise@example.com\",\n  \"password\": \"DevPassword!2026\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Setup: Login Shop B OWNER",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.token) { pm.collectionVariables.set('ownerTokenB', res.data.token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"owner.bluepeak@example.com\",\n  \"password\": \"DevPassword!2026\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Setup: Capture Shop A supplierId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.suppliers.length > 0) {",
+                  "  pm.collectionVariables.set('supplierId', res.data.suppliers[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/suppliers"
+          }
+        },
+        {
+          "name": "Setup: Capture Shop A productId & productId2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.products.length >= 2) {",
+                  "  pm.collectionVariables.set('productId', res.data.products[0].id);",
+                  "  pm.collectionVariables.set('productId2', res.data.products[1].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/products"
+          }
+        },
+        {
+          "name": "Setup: Capture Shop B supplierIdB",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.suppliers.length > 0) {",
+                  "  pm.collectionVariables.set('supplierIdB', res.data.suppliers[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerTokenB}}" }],
+            "url": "{{baseUrl}}/suppliers"
+          }
+        },
+        {
+          "name": "Setup: Capture Shop B productIdB",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.products.length > 0) {",
+                  "  pm.collectionVariables.set('productIdB', res.data.products[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerTokenB}}" }],
+            "url": "{{baseUrl}}/products"
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 - Positive Lifecycle Tests",
+      "item": [
+        {
+          "name": "Create purchase",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201 Created', () => pm.response.to.have.status(201));",
+                  "const res = pm.response.json();",
+                  "pm.test('DRAFT purchase created with backend totalAmount = 1700', () => {",
+                  "  pm.expect(res.data.status).to.eql('DRAFT');",
+                  "  pm.expect(res.data.totalAmount).to.eql(1700);",
+                  "});",
+                  "if (res.data && res.data.id) { pm.collectionVariables.set('purchaseId', res.data.id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{ownerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"supplierId\": \"{{supplierId}}\",\n  \"purchaseDate\": \"2026-12-13\",\n  \"referenceNumber\": \"PUR-PM-{{$timestamp}}\",\n  \"items\": [\n    { \"productId\": \"{{productId}}\", \"quantity\": 20, \"unitCost\": 45 },\n    { \"productId\": \"{{productId2}}\", \"quantity\": 10, \"unitCost\": 80 }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/purchases"
+          }
+        },
+        {
+          "name": "List purchases",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }],
+            "url": "{{baseUrl}}/purchases?page=1&limit=10&sortBy=createdAt&order=desc"
+          }
+        },
+        {
+          "name": "Search purchases",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/purchases?search=PUR-PM-"
+          }
+        },
+        {
+          "name": "Filter by supplier",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/purchases?supplierId={{supplierId}}"
+          }
+        },
+        {
+          "name": "Filter by status",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/purchases?status=DRAFT"
+          }
+        },
+        {
+          "name": "Get purchase details",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json().data.id).to.eql(pm.collectionVariables.get('purchaseId'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }],
+            "url": "{{baseUrl}}/purchases/{{purchaseId}}"
+          }
+        },
+        {
+          "name": "Update draft purchase",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json().data.totalAmount).to.eql(1250);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{managerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    { \"productId\": \"{{productId}}\", \"quantity\": 25, \"unitCost\": 50 }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/purchases/{{purchaseId}}"
+          }
+        },
+        {
+          "name": "Receive purchase",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.expect(res.data.status).to.eql('RECEIVED');",
+                  "pm.expect(res.data.items[0].inventoryBatch).to.be.an('object');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }],
+            "url": "{{baseUrl}}/purchases/{{purchaseId}}/receive"
+          }
+        },
+        {
+          "name": "Setup: Create second draft purchase for cancel",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.id) { pm.collectionVariables.set('draftPurchaseToCancelId', res.data.id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{ownerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"supplierId\": \"{{supplierId}}\",\n  \"purchaseDate\": \"2026-12-13\",\n  \"referenceNumber\": \"PUR-CANCEL-{{$timestamp}}\",\n  \"items\": [\n    { \"productId\": \"{{productId}}\", \"quantity\": 5, \"unitCost\": 40 }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/purchases"
+          }
+        },
+        {
+          "name": "Cancel draft purchase",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json().data.status).to.eql('CANCELLED');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/purchases/{{draftPurchaseToCancelId}}/cancel"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Negative & Security Tests",
+      "item": [
+        {
+          "name": "Invalid purchase ID",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('400 Bad Request', () => pm.response.to.have.status(400));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }], "url": "{{baseUrl}}/purchases/not-a-uuid" }
+        },
+        {
+          "name": "Missing authentication",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"] } }],
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/purchases" }
+        },
+        {
+          "name": "Cashier access denial",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('403 Forbidden', () => pm.response.to.have.status(403));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{cashierToken}}" }], "url": "{{baseUrl}}/purchases" }
+        },
+        {
+          "name": "Cross-tenant access",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('404 Not Found', () => pm.response.to.have.status(404));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{ownerTokenB}}" }], "url": "{{baseUrl}}/purchases/{{purchaseId}}" }
+        },
+        {
+          "name": "Invalid supplier",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('400 Bad Request', () => pm.response.to.have.status(400));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"supplierId\": \"invalid-uuid\",\n  \"referenceNumber\": \"PUR-BAD-SUP\",\n  \"items\": [{ \"productId\": \"{{productId}}\", \"quantity\": 5, \"unitCost\": 10 }]\n}" },
+            "url": "{{baseUrl}}/purchases"
+          }
+        },
+        {
+          "name": "Cross-tenant supplier",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('404 Not Found', () => pm.response.to.have.status(404));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"supplierId\": \"{{supplierIdB}}\",\n  \"referenceNumber\": \"PUR-X-SUP\",\n  \"items\": [{ \"productId\": \"{{productId}}\", \"quantity\": 5, \"unitCost\": 10 }]\n}" },
+            "url": "{{baseUrl}}/purchases"
+          }
+        },
+        {
+          "name": "Invalid product",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('400 Bad Request', () => pm.response.to.have.status(400));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"supplierId\": \"{{supplierId}}\",\n  \"referenceNumber\": \"PUR-BAD-PROD\",\n  \"items\": [{ \"productId\": \"invalid-uuid\", \"quantity\": 5, \"unitCost\": 10 }]\n}" },
+            "url": "{{baseUrl}}/purchases"
+          }
+        },
+        {
+          "name": "Cross-tenant product",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('404 Not Found', () => pm.response.to.have.status(404));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"supplierId\": \"{{supplierId}}\",\n  \"referenceNumber\": \"PUR-X-PROD\",\n  \"items\": [{ \"productId\": \"{{productIdB}}\", \"quantity\": 5, \"unitCost\": 10 }]\n}" },
+            "url": "{{baseUrl}}/purchases"
+          }
+        },
+        {
+          "name": "Invalid quantity",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('400 Bad Request', () => pm.response.to.have.status(400));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"supplierId\": \"{{supplierId}}\",\n  \"referenceNumber\": \"PUR-BAD-QTY\",\n  \"items\": [{ \"productId\": \"{{productId}}\", \"quantity\": 0, \"unitCost\": 10 }]\n}" },
+            "url": "{{baseUrl}}/purchases"
+          }
+        },
+        {
+          "name": "Invalid purchase cost",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('400 Bad Request', () => pm.response.to.have.status(400));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"supplierId\": \"{{supplierId}}\",\n  \"referenceNumber\": \"PUR-BAD-COST\",\n  \"items\": [{ \"productId\": \"{{productId}}\", \"quantity\": 5, \"unitCost\": 0 }]\n}" },
+            "url": "{{baseUrl}}/purchases"
+          }
+        },
+        {
+          "name": "Attempt to update received purchase",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('409 Conflict', () => pm.response.to.have.status(409));"] } }],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"referenceNumber\": \"PUR-SHOULD-FAIL\"\n}" },
+            "url": "{{baseUrl}}/purchases/{{purchaseId}}"
+          }
+        },
+        {
+          "name": "Attempt to receive purchase twice",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('409 Conflict', () => pm.response.to.have.status(409));"] } }],
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/purchases/{{purchaseId}}/receive"
+          }
+        },
+        {
+          "name": "Attempt to cancel received purchase",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('409 Conflict', () => pm.response.to.have.status(409));"] } }],
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/purchases/{{purchaseId}}/cancel"
+          }
+        }
+      ]
+    }
+  ]
+}

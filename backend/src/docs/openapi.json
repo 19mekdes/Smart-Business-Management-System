@@ -39,6 +39,10 @@
     {
       "name": "Suppliers",
       "description": "Tenant-scoped supplier management (OWNER and MANAGER)"
+    },
+    {
+      "name": "Purchases",
+      "description": "Tenant-scoped supplier purchases and FIFO inventory batch receiving"
     }
   ],
   "components": {
@@ -690,6 +694,115 @@
                 }
               }
             }
+          }
+        }
+      },
+      "PurchaseItemInput": {
+        "type": "object",
+        "required": ["productId", "quantity", "unitCost"],
+        "additionalProperties": false,
+        "properties": {
+          "productId": { "type": "string", "format": "uuid" },
+          "quantity": { "type": "integer", "minimum": 1, "example": 20 },
+          "unitCost": { "type": "number", "exclusiveMinimum": 0, "example": 45 }
+        }
+      },
+      "CreatePurchaseRequest": {
+        "type": "object",
+        "required": ["supplierId", "referenceNumber", "items"],
+        "additionalProperties": false,
+        "properties": {
+          "supplierId": { "type": "string", "format": "uuid" },
+          "purchaseDate": { "type": "string", "format": "date", "example": "2026-12-13" },
+          "referenceNumber": { "type": "string", "minLength": 1, "maxLength": 64, "example": "PUR-001" },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/components/schemas/PurchaseItemInput" }
+          }
+        }
+      },
+      "UpdatePurchaseRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "supplierId": { "type": "string", "format": "uuid" },
+          "purchaseDate": { "type": "string", "format": "date", "example": "2026-12-13" },
+          "referenceNumber": { "type": "string", "minLength": 1, "maxLength": 64, "example": "PUR-001-REV" },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/components/schemas/PurchaseItemInput" }
+          }
+        }
+      },
+      "InventoryBatchSummary": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "quantityReceived": { "type": "integer", "example": 20 },
+          "remainingQuantity": { "type": "integer", "example": 20 },
+          "unitCost": { "type": "number", "format": "double", "example": 45 },
+          "receivedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "PurchaseItemDetail": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "purchaseId": { "type": "string", "format": "uuid" },
+          "productId": { "type": "string", "format": "uuid" },
+          "product": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "name": { "type": "string", "example": "Spring Mineral Water 1L" },
+              "sku": { "type": "string", "example": "SM-BEV-001" },
+              "unit": { "type": "string", "example": "bottle" }
+            }
+          },
+          "quantity": { "type": "integer", "example": 20 },
+          "unitCost": { "type": "number", "format": "double", "example": 45 },
+          "subtotal": { "type": "number", "format": "double", "example": 900 },
+          "inventoryBatch": { "$ref": "#/components/schemas/InventoryBatchSummary" }
+        }
+      },
+      "Purchase": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "shopId": { "type": "string", "format": "uuid" },
+          "supplierId": { "type": "string", "format": "uuid" },
+          "userId": { "type": "string", "format": "uuid" },
+          "referenceNumber": { "type": "string", "nullable": true, "example": "PUR-001" },
+          "purchaseDate": { "type": "string", "format": "date-time" },
+          "totalAmount": { "type": "number", "format": "double", "example": 1700 },
+          "status": { "type": "string", "enum": ["DRAFT", "PENDING", "RECEIVED", "CANCELLED"], "example": "DRAFT" },
+          "receivedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "supplier": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "name": { "type": "string", "example": "EthioWholesale Distributors" },
+              "phone": { "type": "string", "example": "+251-900-000-121" },
+              "email": { "type": "string", "nullable": true }
+            }
+          },
+          "user": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "fullName": { "type": "string", "example": "Sara Bekele (Demo Manager)" },
+              "email": { "type": "string" },
+              "role": { "type": "string", "enum": ["OWNER", "MANAGER", "CASHIER"] }
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PurchaseItemDetail" }
           }
         }
       }
@@ -2578,6 +2691,239 @@
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/purchases": {
+      "post": {
+        "tags": ["Purchases"],
+        "summary": "Create a new DRAFT purchase",
+        "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER. Validates supplier and products within the authenticated shop, calculates subtotals and total on the backend, creates a DRAFT purchase without increasing inventory, and records PURCHASE_CREATED in AuditLog.",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreatePurchaseRequest" },
+              "example": {
+                "supplierId": "7e1b2c3d-4f5a-4b6c-8d9e-0a1b2c3d4e5f",
+                "purchaseDate": "2026-12-13",
+                "referenceNumber": "PUR-001",
+                "items": [
+                  { "productId": "9c21d4f0-1a3b-4d91-9a14-1f45c7d82311", "quantity": 20, "unitCost": 45 },
+                  { "productId": "9c21d4f0-1a3b-4d91-9a14-1f45c7d82312", "quantity": 10, "unitCost": 80 }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Purchase draft created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Purchase draft created successfully." },
+                    "data": { "$ref": "#/components/schemas/Purchase" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      },
+      "get": {
+        "tags": ["Purchases"],
+        "summary": "List purchases belonging to the authenticated shop",
+        "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER. Supports pagination, search by referenceNumber, supplier/status/date-range filtering, and sorting.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } },
+          { "name": "search", "in": "query", "description": "Search by referenceNumber", "schema": { "type": "string" }, "example": "PUR-001" },
+          { "name": "supplierId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["DRAFT", "PENDING", "RECEIVED", "CANCELLED"] } },
+          { "name": "startDate", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "endDate", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "sortBy", "in": "query", "schema": { "type": "string", "enum": ["purchaseDate", "createdAt"], "default": "createdAt" } },
+          { "name": "order", "in": "query", "schema": { "type": "string", "enum": ["asc", "desc"], "default": "desc" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Purchases retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Purchases retrieved successfully." },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "purchases": { "type": "array", "items": { "type": "object" } },
+                        "pagination": { "$ref": "#/components/schemas/PaginationMeta" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/purchases/{id}": {
+      "get": {
+        "tags": ["Purchases"],
+        "summary": "Get purchase details by ID",
+        "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER. Returns 404 when the purchase does not belong to the authenticated shop.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Purchase retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Purchase retrieved successfully." },
+                    "data": { "$ref": "#/components/schemas/Purchase" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      },
+      "put": {
+        "tags": ["Purchases"],
+        "summary": "Update a DRAFT purchase",
+        "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER. Only DRAFT purchases can be updated; RECEIVED or CANCELLED purchases return 409 Conflict.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdatePurchaseRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Purchase updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Purchase updated successfully." },
+                    "data": { "$ref": "#/components/schemas/Purchase" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/purchases/{id}/receive": {
+      "patch": {
+        "tags": ["Purchases"],
+        "summary": "Receive a DRAFT purchase and create FIFO InventoryBatch records",
+        "description": "Requires JWT Bearer authentication. Allowed roles: OWNER, MANAGER. Atomically transitions DRAFT -> RECEIVED inside one Prisma transaction, creates one InventoryBatch per PurchaseItem (preserving unitCost and receivedAt), increments Inventory, prevents duplicate/concurrent receiving (409), and writes PURCHASE_RECEIVED to AuditLog.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Purchase received and inventory batches created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Purchase received and inventory batches created successfully." },
+                    "data": { "$ref": "#/components/schemas/Purchase" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/purchases/{id}/cancel": {
+      "patch": {
+        "tags": ["Purchases"],
+        "summary": "Cancel a DRAFT purchase",
+        "description": "Requires JWT Bearer authentication. Allowed role: OWNER only. Only DRAFT purchases can be cancelled; RECEIVED or already CANCELLED purchases return 409 Conflict.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Purchase cancelled successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Purchase cancelled successfully." },
+                    "data": { "$ref": "#/components/schemas/Purchase" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
           "500": { "$ref": "#/components/responses/InternalServerError" }
         }
       }

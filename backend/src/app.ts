@@ -9,6 +9,7 @@ import { errorHandler, notFoundHandler } from './middlewares/error.middleware';
 import authRoutes from './modules/auth/auth.routes';
 import categoryRoutes from './modules/categories/category.routes';
 import productRoutes from './modules/products/product.routes';
+import purchaseRoutes from './modules/purchases/purchase.routes';
 import shopRoutes from './modules/shops/shop.routes';
 import supplierRoutes from './modules/suppliers/supplier.routes';
 import userRoutes from './modules/users/user.routes';
@@ -59,6 +60,7 @@ app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/categories', categoryRoutes);
 app.use('/api/v1/products', productRoutes);
 app.use('/api/v1/suppliers', supplierRoutes);
+app.use('/api/v1/purchases', purchaseRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
