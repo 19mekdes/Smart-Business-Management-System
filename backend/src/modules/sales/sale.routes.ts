@@ -3,6 +3,7 @@ import { UserRole } from '../../generated/prisma/client';
 import { authenticate } from '../../middlewares/auth.middleware';
 import { authorizeRoles } from '../../middlewares/role.middleware';
 import * as paymentController from '../payments/payment.controller';
+import * as returnController from '../returns/return.controller';
 import * as saleController from './sale.controller';
 
 const router = Router();
@@ -55,6 +56,18 @@ router.get(
   '/:saleId/payment-summary',
   authorizeRoles(UserRole.OWNER, UserRole.MANAGER, UserRole.CASHIER),
   paymentController.getSalePaymentSummary
+);
+
+router.get(
+  '/:saleId/returns',
+  authorizeRoles(UserRole.OWNER, UserRole.MANAGER, UserRole.CASHIER),
+  returnController.getSaleReturns
+);
+
+router.get(
+  '/:saleId/return-summary',
+  authorizeRoles(UserRole.OWNER, UserRole.MANAGER, UserRole.CASHIER),
+  returnController.getSaleReturnSummary
 );
 
 export default router;

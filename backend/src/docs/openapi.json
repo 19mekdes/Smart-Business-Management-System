@@ -55,6 +55,10 @@
     {
       "name": "Payments",
       "description": "Tenant-scoped manual payment recording, partial/full payments, balances, and payment history"
+    },
+    {
+      "name": "Returns",
+      "description": "Tenant-scoped customer returns, RESTOCK/DAMAGED disposition handling, FIFO batch restoration, and payment-capped refunds"
     }
   ],
   "components": {
@@ -1093,6 +1097,164 @@
           "outstandingAmount": { "type": "number", "format": "double", "example": 700 },
           "paymentStatus": { "type": "string", "enum": ["UNPAID", "PARTIALLY_PAID", "PAID"], "example": "PARTIALLY_PAID" },
           "completedPaymentsCount": { "type": "integer", "example": 1 }
+        }
+      },
+      "CreateReturnItemRequest": {
+        "type": "object",
+        "required": ["saleItemId", "quantity", "disposition"],
+        "additionalProperties": false,
+        "properties": {
+          "saleItemId": { "type": "string", "format": "uuid" },
+          "quantity": { "type": "integer", "minimum": 1, "example": 2 },
+          "disposition": { "type": "string", "enum": ["RESTOCK", "DAMAGED"], "example": "RESTOCK" },
+          "notes": { "type": "string", "nullable": true, "maxLength": 1000, "example": "Product inspected and accepted" }
+        }
+      },
+      "CreateReturnRequest": {
+        "type": "object",
+        "required": ["saleId", "reason", "items"],
+        "additionalProperties": false,
+        "properties": {
+          "saleId": { "type": "string", "format": "uuid" },
+          "reason": { "type": "string", "minLength": 1, "maxLength": 1000, "example": "Customer returned damaged packaging" },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "items": { "$ref": "#/components/schemas/CreateReturnItemRequest" }
+          },
+          "returnDate": { "type": "string", "format": "date-time" },
+          "refundMethod": { "type": "string", "enum": ["CASH", "BANK_TRANSFER", "MOBILE_MONEY", "OTHER"], "description": "Optional refund payment method; defaults to the sale's latest completed payment method or CASH" },
+          "refundReference": { "type": "string", "nullable": true, "maxLength": 100 }
+        }
+      },
+      "ReturnBatchAllocation": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "batchConsumptionId": { "type": "string", "format": "uuid" },
+          "inventoryBatchId": { "type": "string", "format": "uuid" },
+          "quantity": { "type": "integer" },
+          "unitCost": { "type": "number", "format": "double" },
+          "disposition": { "type": "string", "enum": ["RESTOCK", "DAMAGED"] }
+        }
+      },
+      "ReturnItem": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "saleItemId": { "type": "string", "format": "uuid" },
+          "productId": { "type": "string", "format": "uuid" },
+          "productName": { "type": "string" },
+          "sku": { "type": "string" },
+          "unit": { "type": "string" },
+          "quantity": { "type": "integer" },
+          "unitPrice": { "type": "number", "format": "double", "description": "Historical SaleItem.unitPrice at time of sale" },
+          "subtotal": { "type": "number", "format": "double" },
+          "fifoCost": { "type": "number", "format": "double", "description": "Original FIFO cost computed from BatchConsumption" },
+          "disposition": { "type": "string", "enum": ["RESTOCK", "DAMAGED"] },
+          "restock": { "type": "boolean" },
+          "notes": { "type": "string", "nullable": true },
+          "batchAllocations": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ReturnBatchAllocation" }
+          }
+        }
+      },
+      "ReturnDetail": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "shopId": { "type": "string", "format": "uuid" },
+          "saleId": { "type": "string", "format": "uuid" },
+          "userId": { "type": "string", "format": "uuid" },
+          "returnNumber": { "type": "string", "nullable": true, "example": "RET-20261214-A1B2C3" },
+          "returnDate": { "type": "string", "format": "date-time" },
+          "reason": { "type": "string" },
+          "totalReturnAmount": { "type": "number", "format": "double", "description": "Total returned goods value (sum of returned qty * original SaleItem.unitPrice)" },
+          "totalRefund": { "type": "number", "format": "double", "description": "Actual monetary refund issued, capped at completed paid amount minus prior refunds" },
+          "totalFifoCost": { "type": "number", "format": "double" },
+          "status": { "type": "string", "enum": ["PENDING", "APPROVED", "COMPLETED", "REJECTED"] },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "sale": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "saleNumber": { "type": "string" },
+              "saleDate": { "type": "string", "format": "date-time" },
+              "totalAmount": { "type": "number", "format": "double" },
+              "status": { "type": "string", "enum": ["COMPLETED", "PARTIAL", "CANCELLED", "REFUNDED"] },
+              "paymentStatus": { "type": "string", "enum": ["UNPAID", "PARTIALLY_PAID", "PAID"] },
+              "userId": { "type": "string", "format": "uuid" }
+            }
+          },
+          "processedBy": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "fullName": { "type": "string" },
+              "email": { "type": "string" },
+              "role": { "type": "string" }
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ReturnItem" }
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string", "format": "uuid" },
+                "amount": { "type": "number", "format": "double" },
+                "paymentMethod": { "type": "string", "enum": ["CASH", "BANK_TRANSFER", "MOBILE_MONEY", "OTHER"] },
+                "paymentDate": { "type": "string", "format": "date-time" },
+                "referenceNumber": { "type": "string", "nullable": true },
+                "status": { "type": "string", "enum": ["REFUNDED"] }
+              }
+            }
+          }
+        }
+      },
+      "SaleReturnSummary": {
+        "type": "object",
+        "properties": {
+          "saleId": { "type": "string", "format": "uuid" },
+          "saleNumber": { "type": "string" },
+          "saleStatus": { "type": "string", "enum": ["COMPLETED", "PARTIAL", "CANCELLED", "REFUNDED"] },
+          "paymentStatus": { "type": "string", "enum": ["UNPAID", "PARTIALLY_PAID", "PAID"] },
+          "saleTotalAmount": { "type": "number", "format": "double" },
+          "completedPaidAmount": { "type": "number", "format": "double" },
+          "alreadyRefundedAmount": { "type": "number", "format": "double" },
+          "refundablePaidBalance": { "type": "number", "format": "double" },
+          "totalSoldQuantity": { "type": "integer" },
+          "totalReturnedQuantity": { "type": "integer" },
+          "remainingReturnableQuantity": { "type": "integer" },
+          "isFullyReturned": { "type": "boolean" },
+          "canReturn": { "type": "boolean" },
+          "returnsCount": { "type": "integer" },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "saleItemId": { "type": "string", "format": "uuid" },
+                "productId": { "type": "string", "format": "uuid" },
+                "productName": { "type": "string" },
+                "sku": { "type": "string" },
+                "unit": { "type": "string" },
+                "soldQuantity": { "type": "integer" },
+                "returnedQuantity": { "type": "integer" },
+                "restockedQuantity": { "type": "integer" },
+                "damagedQuantity": { "type": "integer" },
+                "remainingQuantity": { "type": "integer" },
+                "unitPrice": { "type": "number", "format": "double" },
+                "returnableAmount": { "type": "number", "format": "double" }
+              }
+            }
+          }
         }
       }
     },
@@ -3895,6 +4057,209 @@
                     "success": { "type": "boolean", "example": true },
                     "message": { "type": "string", "example": "Sale payment summary retrieved successfully." },
                     "data": { "$ref": "#/components/schemas/SalePaymentSummary" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/returns": {
+      "post": {
+        "tags": ["Returns"],
+        "summary": "Create and process a customer return with disposition handling, FIFO batch restoration, and payment-capped refund",
+        "description": "Requires JWT Bearer authentication. OWNER, MANAGER, and CASHIER (own sales only) can process returns. Uses PostgreSQL row-level locking on Sale and SaleItem records. Calculates item refund subtotals from original SaleItem.unitPrice using Prisma.Decimal, caps monetary refunds to completed payments minus prior refunds (creating a REFUNDED Payment record without modifying original COMPLETED payments), restores InventoryBatch.remainingQuantity and Inventory.quantity + RETURN InventoryMovement strictly for RESTOCK items, and keeps DAMAGED items excluded from sellable stock.",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateReturnRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Return processed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Return processed successfully." },
+                    "data": { "$ref": "#/components/schemas/ReturnDetail" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      },
+      "get": {
+        "tags": ["Returns"],
+        "summary": "List and filter returns within the authenticated shop",
+        "description": "Requires JWT Bearer authentication. Accessible to OWNER and MANAGER only (CASHIER receives 403). Strictly scoped by req.user.shopId.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } },
+          { "name": "search", "in": "query", "schema": { "type": "string", "maxLength": 100 }, "description": "Search by returnNumber, reason, or saleNumber" },
+          { "name": "saleId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["PENDING", "APPROVED", "COMPLETED", "REJECTED"] } },
+          { "name": "disposition", "in": "query", "schema": { "type": "string", "enum": ["RESTOCK", "DAMAGED"] } },
+          { "name": "startDate", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "endDate", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "sortBy", "in": "query", "schema": { "type": "string", "enum": ["returnDate", "createdAt", "totalRefund"], "default": "returnDate" } },
+          { "name": "order", "in": "query", "schema": { "type": "string", "enum": ["asc", "desc"], "default": "desc" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Returns retrieved successfully." },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "returns": {
+                          "type": "array",
+                          "items": { "$ref": "#/components/schemas/ReturnDetail" }
+                        },
+                        "pagination": {
+                          "type": "object",
+                          "properties": {
+                            "page": { "type": "integer" },
+                            "limit": { "type": "integer" },
+                            "total": { "type": "integer" },
+                            "totalPages": { "type": "integer" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/returns/{id}": {
+      "get": {
+        "tags": ["Returns"],
+        "summary": "Get return details by ID",
+        "description": "Requires JWT Bearer authentication. OWNER and MANAGER can view any return in their shop; CASHIER can view returns for their own sales only (403 otherwise). Cross-shop access returns 404.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Return retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Return retrieved successfully." },
+                    "data": { "$ref": "#/components/schemas/ReturnDetail" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/sales/{saleId}/returns": {
+      "get": {
+        "tags": ["Returns"],
+        "summary": "Get all return transactions and eligibility summary for a specific sale",
+        "description": "Requires JWT Bearer authentication. OWNER and MANAGER can view any shop sale's returns; CASHIER can view own sales only (403 otherwise). Cross-shop access returns 404.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "saleId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sale returns retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Sale returns retrieved successfully." },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "summary": { "$ref": "#/components/schemas/SaleReturnSummary" },
+                        "returns": {
+                          "type": "array",
+                          "items": { "$ref": "#/components/schemas/ReturnDetail" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/sales/{saleId}/return-summary": {
+      "get": {
+        "tags": ["Returns"],
+        "summary": "Get return eligibility and remaining returnable quantities per sale item",
+        "description": "Requires JWT Bearer authentication. OWNER and MANAGER can view any shop sale's return summary; CASHIER can view own sales only (403 otherwise). Cross-shop access returns 404.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "saleId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sale return summary retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Sale return summary retrieved successfully." },
+                    "data": { "$ref": "#/components/schemas/SaleReturnSummary" }
                   }
                 }
               }
