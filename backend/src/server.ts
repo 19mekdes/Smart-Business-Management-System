@@ -3,7 +3,7 @@ import { disconnectDatabase, verifyDatabaseConnection } from './config/database'
 import { env } from './config/env';
 
 async function startServer(): Promise<void> {
-  // Ensure required JWT secret is present at startup without logging its value
+
   void env.jwtSecret;
 
   await verifyDatabaseConnection();
