@@ -1,0 +1,289 @@
+{
+  "info": {
+    "_postman_id": "d21a8e41-5510-4b88-90fa-7e44c219ab01",
+    "name": "Smart Business - Reports and Analytics",
+    "description": "Comprehensive Postman collection for all 8 read-only multi-tenant Reports & Analytics endpoints (Dashboard, Sales, FIFO Profit & Loss, Purchases, FIFO Inventory Valuation, Payments, Returns, Stock Alerts, RBAC, and tenant isolation).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "ownerToken", "value": "" },
+    { "key": "managerToken", "value": "" },
+    { "key": "cashierToken", "value": "" },
+    { "key": "ownerTokenB", "value": "" },
+    { "key": "startDate", "value": "2026-12-01" },
+    { "key": "endDate", "value": "2026-12-31" },
+    { "key": "productId", "value": "" },
+    { "key": "categoryId", "value": "" },
+    { "key": "supplierId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "0. Auth Setup",
+      "item": [
+        {
+          "name": "Login Owner (Shop A)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.token) pm.collectionVariables.set('ownerToken', json.data.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"owner.sunrise@example.com\",\n  \"password\": \"DevPassword!2026\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Login Manager (Shop A)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.token) pm.collectionVariables.set('managerToken', json.data.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"manager.sunrise@example.com\",\n  \"password\": \"DevPassword!2026\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Login Cashier (Shop A)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.token) pm.collectionVariables.set('cashierToken', json.data.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"cashier.sunrise@example.com\",\n  \"password\": \"DevPassword!2026\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Login Owner B (Shop B)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.token) pm.collectionVariables.set('ownerTokenB', json.data.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"owner.bluepeak@example.com\",\n  \"password\": \"DevPassword!2026\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Core Reports",
+      "item": [
+        {
+          "name": "Dashboard Report (With Previous Period Comparison)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/reports/dashboard?startDate={{startDate}}&endDate={{endDate}}"
+          }
+        },
+        {
+          "name": "Sales Report (Grouped by Day)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }],
+            "url": "{{baseUrl}}/reports/sales?startDate={{startDate}}&endDate={{endDate}}&groupBy=day&page=1&limit=10"
+          }
+        },
+        {
+          "name": "Sales Report (Grouped by Month)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/reports/sales?groupBy=month"
+          }
+        },
+        {
+          "name": "Sales Report (Best-Selling Products)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/reports/sales?groupBy=product&page=1&limit=5"
+          }
+        },
+        {
+          "name": "Profit and Loss Report (Owner Only - FIFO COGS & Returns)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/reports/profit-loss?startDate={{startDate}}&endDate={{endDate}}&page=1&limit=10"
+          }
+        },
+        {
+          "name": "Purchase Report (By Supplier)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }],
+            "url": "{{baseUrl}}/reports/purchases?startDate={{startDate}}&endDate={{endDate}}&groupBy=supplier"
+          }
+        },
+        {
+          "name": "Inventory Report (FIFO Valuation - Cashier Permitted)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{cashierToken}}" }],
+            "url": "{{baseUrl}}/reports/inventory?stockStatus=ALL&sortBy=valuation&order=desc&page=1&limit=10"
+          }
+        },
+        {
+          "name": "Payment Report (Collections, Refunds, Balances)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/reports/payments?startDate={{startDate}}&endDate={{endDate}}&page=1&limit=10"
+          }
+        },
+        {
+          "name": "Returns Report (Dispositions & FIFO Costs)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }],
+            "url": "{{baseUrl}}/reports/returns?startDate={{startDate}}&endDate={{endDate}}&page=1&limit=10"
+          }
+        },
+        {
+          "name": "Stock Alert Report (Cashier Permitted)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{cashierToken}}" }],
+            "url": "{{baseUrl}}/reports/stock-alerts?startDate={{startDate}}&endDate={{endDate}}&page=1&limit=10"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Edge Cases, RBAC & Tenant Security",
+      "item": [
+        {
+          "name": "Empty Date Range Returns Zeroes (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/reports/sales?startDate=2020-01-01&endDate=2020-01-31"
+          }
+        },
+        {
+          "name": "Invalid Date Range startDate > endDate (400)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/reports/dashboard?startDate=2026-12-31&endDate=2026-12-01"
+          }
+        },
+        {
+          "name": "Invalid Filter / shopId Injection Rejected (400)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/reports/sales?shopId=00000000-0000-0000-0000-000000000000"
+          }
+        },
+        {
+          "name": "Manager Profit-Loss Denied (403)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }],
+            "url": "{{baseUrl}}/reports/profit-loss"
+          }
+        },
+        {
+          "name": "Cashier Dashboard Denied (403)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{cashierToken}}" }],
+            "url": "{{baseUrl}}/reports/dashboard"
+          }
+        },
+        {
+          "name": "Cashier Sales Report Denied (403)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{cashierToken}}" }],
+            "url": "{{baseUrl}}/reports/sales"
+          }
+        },
+        {
+          "name": "Cross-Tenant Product Filter Denied (404)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerTokenB}}" }],
+            "url": "{{baseUrl}}/reports/inventory?productId={{productId}}"
+          }
+        },
+        {
+          "name": "Cross-Tenant Category Filter Denied (404)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerTokenB}}" }],
+            "url": "{{baseUrl}}/reports/sales?categoryId={{categoryId}}"
+          }
+        },
+        {
+          "name": "Cross-Tenant Supplier Filter Denied (404)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerTokenB}}" }],
+            "url": "{{baseUrl}}/reports/purchases?supplierId={{supplierId}}"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -13,6 +13,7 @@ import inventoryRoutes from './modules/inventory/inventory.routes';
 import paymentRoutes from './modules/payments/payment.routes';
 import productRoutes from './modules/products/product.routes';
 import purchaseRoutes from './modules/purchases/purchase.routes';
+import reportRoutes from './modules/reports/report.routes';
 import returnRoutes from './modules/returns/return.routes';
 import saleRoutes from './modules/sales/sale.routes';
 import shopRoutes from './modules/shops/shop.routes';
@@ -71,6 +72,7 @@ app.use('/api/v1/sales', saleRoutes);
 app.use('/api/v1/payments', paymentRoutes);
 app.use('/api/v1/returns', returnRoutes);
 app.use('/api/v1/stock-alerts', alertRoutes);
+app.use('/api/v1/reports', reportRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

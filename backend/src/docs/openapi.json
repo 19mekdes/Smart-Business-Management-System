@@ -63,6 +63,10 @@
     {
       "name": "Stock Alerts",
       "description": "Tenant-scoped automatic low-stock & out-of-stock alerting, lifecycle tracking (ACTIVE, ACKNOWLEDGED, RESOLVED), and alert summary"
+    },
+    {
+      "name": "Reports",
+      "description": "Read-only tenant-scoped analytics, dashboard KPIs, sales/purchase/inventory/payment/returns/stock-alert reports, and FIFO profit & loss accounting"
     }
   ],
   "components": {
@@ -1351,6 +1355,208 @@
               "acknowledgedAt": { "type": "string", "format": "date-time", "nullable": true }
             }
           }
+        }
+      },
+      "DashboardReportData": {
+        "type": "object",
+        "properties": {
+          "filters": { "type": "object" },
+          "metrics": {
+            "type": "object",
+            "properties": {
+              "totalSalesCount": { "type": "integer" },
+              "cancelledSalesCount": { "type": "integer" },
+              "totalSalesRevenue": { "type": "number", "format": "double" },
+              "netSalesRevenue": { "type": "number", "format": "double" },
+              "totalCompletedPaymentsReceived": { "type": "number", "format": "double" },
+              "totalRefundsIssued": { "type": "number", "format": "double" },
+              "netCashCollected": { "type": "number", "format": "double" },
+              "outstandingCustomerBalances": { "type": "number", "format": "double" },
+              "totalPurchaseCount": { "type": "integer" },
+              "totalPurchaseAmount": { "type": "number", "format": "double" },
+              "totalReturnCount": { "type": "integer" },
+              "totalReturnAmount": { "type": "number", "format": "double" },
+              "totalProducts": { "type": "integer" },
+              "totalInventoryQuantity": { "type": "integer" },
+              "lowStockProductCount": { "type": "integer" },
+              "outOfStockProductCount": { "type": "integer" },
+              "totalCogs": { "type": "number", "format": "double" },
+              "totalGrossProfit": { "type": "number", "format": "double" },
+              "adjustedGrossProfit": { "type": "number", "format": "double" }
+            }
+          },
+          "previousPeriodComparison": { "type": "object", "nullable": true },
+          "definitions": { "type": "object" }
+        }
+      },
+      "SalesReportData": {
+        "type": "object",
+        "properties": {
+          "filters": { "type": "object" },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "totalSalesCount": { "type": "integer" },
+              "totalUnitsSold": { "type": "integer" },
+              "totalGrossSalesRevenue": { "type": "number", "format": "double" },
+              "averageSaleValue": { "type": "number", "format": "double" },
+              "pricingBasis": { "type": "string" }
+            }
+          },
+          "salesBySaleStatus": { "type": "array", "items": { "type": "object" } },
+          "salesByPaymentStatus": { "type": "array", "items": { "type": "object" } },
+          "bestSellingProducts": { "type": "array", "items": { "type": "object" } },
+          "salesByDay": { "type": "array", "items": { "type": "object" } },
+          "salesByMonth": { "type": "array", "items": { "type": "object" } },
+          "salesByProduct": { "type": "array", "items": { "type": "object" } },
+          "salesByCashier": { "type": "array", "items": { "type": "object" } },
+          "groupedResults": { "type": "object" }
+        }
+      },
+      "ProfitLossReportData": {
+        "type": "object",
+        "properties": {
+          "filters": { "type": "object" },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "eligibleSalesCount": { "type": "integer" },
+              "unitsSold": { "type": "integer" },
+              "returnTransactionsCount": { "type": "integer" },
+              "returnedUnits": { "type": "integer" },
+              "revenue": { "type": "number", "format": "double" },
+              "cogs": { "type": "number", "format": "double" },
+              "grossProfit": { "type": "number", "format": "double" },
+              "grossMarginPercent": { "type": "number", "format": "double" },
+              "returnedSalesValue": { "type": "number", "format": "double" },
+              "actualRefundsIssued": { "type": "number", "format": "double" },
+              "restockedReturnFifoCost": { "type": "number", "format": "double" },
+              "damagedReturnFifoCost": { "type": "number", "format": "double" },
+              "netSalesRevenue": { "type": "number", "format": "double" },
+              "adjustedCogs": { "type": "number", "format": "double" },
+              "adjustedGrossProfit": { "type": "number", "format": "double" },
+              "adjustedMarginPercent": { "type": "number", "format": "double" }
+            }
+          },
+          "productBreakdown": { "type": "array", "items": { "type": "object" } },
+          "pagination": { "type": "object" },
+          "accountingDefinitions": { "type": "object" }
+        }
+      },
+      "PurchaseReportData": {
+        "type": "object",
+        "properties": {
+          "filters": { "type": "object" },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "totalPurchaseCount": { "type": "integer" },
+              "receivedPurchaseCount": { "type": "integer" },
+              "totalReceivedPurchaseValue": { "type": "number", "format": "double" },
+              "totalReceivedUnits": { "type": "integer" }
+            }
+          },
+          "purchaseStatusBreakdown": { "type": "array", "items": { "type": "object" } },
+          "pendingAndDraftPurchases": { "type": "array", "items": { "type": "object" } },
+          "topSuppliers": { "type": "array", "items": { "type": "object" } },
+          "purchasesByDay": { "type": "array", "items": { "type": "object" } },
+          "purchasesByMonth": { "type": "array", "items": { "type": "object" } },
+          "purchasesBySupplier": { "type": "array", "items": { "type": "object" } },
+          "groupedResults": { "type": "object" }
+        }
+      },
+      "InventoryReportData": {
+        "type": "object",
+        "properties": {
+          "filters": { "type": "object" },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "totalProducts": { "type": "integer" },
+              "totalInventoryQuantity": { "type": "integer" },
+              "inStockProducts": { "type": "integer" },
+              "healthyStockProducts": { "type": "integer" },
+              "lowStockProducts": { "type": "integer" },
+              "outOfStockProducts": { "type": "integer" },
+              "totalFifoValuation": { "type": "number", "format": "double" },
+              "discrepancyProductsCount": { "type": "integer" }
+            }
+          },
+          "inventoryByCategory": { "type": "array", "items": { "type": "object" } },
+          "products": { "type": "array", "items": { "type": "object" } },
+          "pagination": { "type": "object" }
+        }
+      },
+      "PaymentReportData": {
+        "type": "object",
+        "properties": {
+          "filters": { "type": "object" },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "reportingBasis": { "type": "string" },
+              "totalCompletedPaymentsReceived": { "type": "number", "format": "double" },
+              "completedPaymentsCount": { "type": "integer" },
+              "totalRefundedPayments": { "type": "number", "format": "double" },
+              "refundedPaymentsCount": { "type": "integer" },
+              "netRecordedPaymentAmount": { "type": "number", "format": "double" },
+              "outstandingCustomerBalances": { "type": "number", "format": "double" },
+              "fullyPaidSalesCount": { "type": "integer" },
+              "partiallyPaidSalesCount": { "type": "integer" },
+              "unpaidSalesCount": { "type": "integer" }
+            }
+          },
+          "paymentMethods": { "type": "object" },
+          "paymentsByDay": { "type": "array", "items": { "type": "object" } },
+          "paymentsByMonth": { "type": "array", "items": { "type": "object" } },
+          "payments": { "type": "array", "items": { "type": "object" } },
+          "pagination": { "type": "object" }
+        }
+      },
+      "ReturnsReportData": {
+        "type": "object",
+        "properties": {
+          "filters": { "type": "object" },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "totalReturnTransactions": { "type": "integer" },
+              "totalReturnedUnits": { "type": "integer" },
+              "totalReturnValue": { "type": "number", "format": "double" },
+              "totalRefundsIssued": { "type": "number", "format": "double" },
+              "restockedQuantity": { "type": "integer" },
+              "restockedFifoCost": { "type": "number", "format": "double" },
+              "damagedQuantity": { "type": "integer" },
+              "damagedFifoCost": { "type": "number", "format": "double" }
+            }
+          },
+          "dispositionBreakdown": { "type": "array", "items": { "type": "object" } },
+          "mostReturnedProducts": { "type": "array", "items": { "type": "object" } },
+          "returnsByProduct": { "type": "array", "items": { "type": "object" } },
+          "pagination": { "type": "object" },
+          "returnsByDay": { "type": "array", "items": { "type": "object" } },
+          "returnsByMonth": { "type": "array", "items": { "type": "object" } }
+        }
+      },
+      "StockAlertReportData": {
+        "type": "object",
+        "properties": {
+          "filters": { "type": "object" },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "totalAlertsCount": { "type": "integer" },
+              "activeAlertsCount": { "type": "integer" },
+              "acknowledgedAlertsCount": { "type": "integer" },
+              "resolvedAlertsCount": { "type": "integer" },
+              "lowStockAlertsCount": { "type": "integer" },
+              "outOfStockAlertsCount": { "type": "integer" }
+            }
+          },
+          "mostFrequentlyAlertedProducts": { "type": "array", "items": { "type": "object" } },
+          "alertHistoryByDate": { "type": "array", "items": { "type": "object" } },
+          "alerts": { "type": "array", "items": { "type": "object" } },
+          "pagination": { "type": "object" }
         }
       }
     },
@@ -4624,6 +4830,310 @@
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/NotFound" },
           "409": { "$ref": "#/components/responses/Conflict" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/reports/dashboard": {
+      "get": {
+        "tags": ["Reports"],
+        "summary": "Get multi-tenant executive dashboard summary with optional previous-period comparison",
+        "description": "Requires JWT Bearer authentication. Accessible to OWNER and MANAGER only (CASHIER returns 403). Uses inclusive startDate and exclusive next-day endDate boundaries.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "startDate", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "endDate", "in": "query", "schema": { "type": "string", "format": "date" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dashboard report retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Dashboard report retrieved successfully." },
+                    "data": { "$ref": "#/components/schemas/DashboardReportData" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/reports/sales": {
+      "get": {
+        "tags": ["Reports"],
+        "summary": "Get sales report grouped by day, month, product, or cashier",
+        "description": "Requires JWT Bearer authentication. Accessible to OWNER and MANAGER only (CASHIER returns 403). Uses historical SaleItem.unitPrice and excludes CANCELLED sales unless explicitly requested.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "startDate", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "endDate", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "productId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "categoryId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "userId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "saleStatus", "in": "query", "schema": { "type": "string", "enum": ["COMPLETED", "PARTIAL", "CANCELLED", "REFUNDED"] } },
+          { "name": "paymentStatus", "in": "query", "schema": { "type": "string", "enum": ["UNPAID", "PARTIALLY_PAID", "PAID"] } },
+          { "name": "groupBy", "in": "query", "schema": { "type": "string", "enum": ["day", "month", "product", "cashier"], "default": "day" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sales report retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Sales report retrieved successfully." },
+                    "data": { "$ref": "#/components/schemas/SalesReportData" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/reports/profit-loss": {
+      "get": {
+        "tags": ["Reports"],
+        "summary": "Get FIFO-based Profit & Loss report including return and damaged-stock adjustments",
+        "description": "Requires JWT Bearer authentication. Restricted to OWNER only (MANAGER and CASHIER receive 403). Uses BatchConsumption FIFO costs and ReturnBatchAllocation dispositions with Prisma.Decimal arithmetic.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "startDate", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "endDate", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "productId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "categoryId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Profit and loss report retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Profit and loss report retrieved successfully." },
+                    "data": { "$ref": "#/components/schemas/ProfitLossReportData" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/reports/purchases": {
+      "get": {
+        "tags": ["Reports"],
+        "summary": "Get purchase report with received expenditure vs draft/pending status breakdowns",
+        "description": "Requires JWT Bearer authentication. Accessible to OWNER and MANAGER only (CASHIER returns 403). Counts only RECEIVED purchases toward inventory expenditure.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "startDate", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "endDate", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "supplierId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["DRAFT", "PENDING", "RECEIVED", "CANCELLED"] } },
+          { "name": "groupBy", "in": "query", "schema": { "type": "string", "enum": ["day", "month", "supplier"], "default": "day" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Purchase report retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Purchase report retrieved successfully." },
+                    "data": { "$ref": "#/components/schemas/PurchaseReportData" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/reports/inventory": {
+      "get": {
+        "tags": ["Reports"],
+        "summary": "Get inventory status and FIFO batch valuation report",
+        "description": "Requires JWT Bearer authentication. Accessible to OWNER, MANAGER, and CASHIER. Computes FIFO valuation strictly from positive InventoryBatch.remainingQuantity * InventoryBatch.unitCost and flags any discrepancy with authoritative Inventory.quantity.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "categoryId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "productId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "stockStatus", "in": "query", "schema": { "type": "string", "enum": ["ALL", "IN_STOCK", "LOW_STOCK", "OUT_OF_STOCK"], "default": "ALL" } },
+          { "name": "sortBy", "in": "query", "schema": { "type": "string", "enum": ["name", "quantity", "valuation", "minimumStock"], "default": "name" } },
+          { "name": "order", "in": "query", "schema": { "type": "string", "enum": ["asc", "desc"], "default": "asc" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Inventory report retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Inventory report retrieved successfully." },
+                    "data": { "$ref": "#/components/schemas/InventoryReportData" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/reports/payments": {
+      "get": {
+        "tags": ["Reports"],
+        "summary": "Get payment collections, refund reversals, method breakdowns, and outstanding balances",
+        "description": "Requires JWT Bearer authentication. Accessible to OWNER and MANAGER only (CASHIER returns 403). Separates COMPLETED gross collections from REFUNDED reversals and excludes PENDING/FAILED/VOIDED from received totals.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "startDate", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "endDate", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "paymentMethod", "in": "query", "schema": { "type": "string", "enum": ["CASH", "BANK_TRANSFER", "MOBILE_MONEY", "OTHER"] } },
+          { "name": "paymentStatus", "in": "query", "schema": { "type": "string", "enum": ["COMPLETED", "PENDING", "FAILED", "VOIDED", "REFUNDED"] } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Payment report retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Payment report retrieved successfully." },
+                    "data": { "$ref": "#/components/schemas/PaymentReportData" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/reports/returns": {
+      "get": {
+        "tags": ["Reports"],
+        "summary": "Get returns report with disposition breakdowns, FIFO costs, and capped refunds issued",
+        "description": "Requires JWT Bearer authentication. Accessible to OWNER and MANAGER only (CASHIER returns 403).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "startDate", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "endDate", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "productId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "disposition", "in": "query", "schema": { "type": "string", "enum": ["RESTOCK", "DAMAGED"] } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["PENDING", "APPROVED", "COMPLETED", "REJECTED"] } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns report retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Returns report retrieved successfully." },
+                    "data": { "$ref": "#/components/schemas/ReturnsReportData" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/reports/stock-alerts": {
+      "get": {
+        "tags": ["Reports"],
+        "summary": "Get stock alert analytics, most frequently alerted products, and date history",
+        "description": "Requires JWT Bearer authentication. Accessible to OWNER, MANAGER, and CASHIER.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "startDate", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "endDate", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "alertType", "in": "query", "schema": { "type": "string", "enum": ["LOW_STOCK", "OUT_OF_STOCK"] } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["ACTIVE", "ACKNOWLEDGED", "RESOLVED"] } },
+          { "name": "productId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stock alert report retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Stock alert report retrieved successfully." },
+                    "data": { "$ref": "#/components/schemas/StockAlertReportData" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
           "500": { "$ref": "#/components/responses/InternalServerError" }
         }
       }
