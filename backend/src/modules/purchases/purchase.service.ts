@@ -7,6 +7,7 @@ import {
   SupplierStatus,
 } from '../../generated/prisma/client';
 import { AppError } from '../../middlewares/error.middleware';
+import { syncStockAlertsForProducts } from '../alerts/alert.service';
 import type {
   CreatePurchaseInput,
   ListPurchasesQuery,
@@ -641,7 +642,11 @@ export async function receivePurchase(
       throw new AppError(400, 'Cannot receive a purchase with no items.');
     }
 
-    for (const item of purchase.items) {
+    const sortedItems = [...purchase.items].sort((a, b) =>
+      a.productId.localeCompare(b.productId)
+    );
+
+    for (const item of sortedItems) {
       await tx.inventoryBatch.create({
         data: {
           shopId,
@@ -691,6 +696,13 @@ export async function receivePurchase(
         },
       });
     }
+
+    await syncStockAlertsForProducts(tx, {
+      shopId,
+      productIds: sortedItems.map((item) => item.productId),
+      actorUserId,
+      timestamp: receiveTime,
+    });
 
     await tx.auditLog.create({
       data: {

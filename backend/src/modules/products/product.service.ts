@@ -1,6 +1,7 @@
 import { prisma } from '../../config/database';
 import { Prisma, ProductStatus } from '../../generated/prisma/client';
 import { AppError } from '../../middlewares/error.middleware';
+import { syncStockAlertsForProducts } from '../alerts/alert.service';
 import type {
   CreateProductInput,
   ListProductsQuery,
@@ -296,6 +297,21 @@ export async function updateProduct(
         description: `Updated product "${product.name}" (SKU: ${product.sku}).`,
       },
     });
+
+    if (input.minimumStock !== undefined) {
+      await tx.$queryRaw(Prisma.sql`
+        SELECT id
+        FROM inventories
+        WHERE "productId" = ${productId}::uuid
+          AND "shopId" = ${shopId}::uuid
+        FOR UPDATE
+      `);
+      await syncStockAlertsForProducts(tx, {
+        shopId,
+        productIds: [productId],
+        actorUserId,
+      });
+    }
 
     return product;
   });

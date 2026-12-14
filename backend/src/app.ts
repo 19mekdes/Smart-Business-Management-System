@@ -6,6 +6,7 @@ import { verifyDatabaseConnection } from './config/database';
 import { env } from './config/env';
 import { openApiSpec, swaggerServe, swaggerSetup } from './config/swagger';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware';
+import alertRoutes from './modules/alerts/alert.routes';
 import authRoutes from './modules/auth/auth.routes';
 import categoryRoutes from './modules/categories/category.routes';
 import inventoryRoutes from './modules/inventory/inventory.routes';
@@ -69,6 +70,7 @@ app.use('/api/v1/inventory', inventoryRoutes);
 app.use('/api/v1/sales', saleRoutes);
 app.use('/api/v1/payments', paymentRoutes);
 app.use('/api/v1/returns', returnRoutes);
+app.use('/api/v1/stock-alerts', alertRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

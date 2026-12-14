@@ -9,6 +9,7 @@ import {
   UserRole,
 } from '../../generated/prisma/client';
 import { AppError } from '../../middlewares/error.middleware';
+import { syncStockAlertsForProducts } from '../alerts/alert.service';
 import type { JwtUserPayload } from '../auth/auth.types';
 import type { CreateSaleInput, ListSalesQuery } from './sale.validation';
 
@@ -609,6 +610,14 @@ export async function createSale(
       });
     }
 
+    // 7b. Sync StockAlerts atomically based on post-sale Inventory.quantity
+    await syncStockAlertsForProducts(tx, {
+      shopId,
+      productIds: uniqueProductIds,
+      actorUserId,
+      timestamp: saleDate,
+    });
+
     // 8. Record AuditLog
     await tx.auditLog.create({
       data: {
@@ -1029,6 +1038,13 @@ export async function cancelSale(
         },
       });
     }
+
+    await syncStockAlertsForProducts(tx, {
+      shopId,
+      productIds,
+      actorUserId,
+      timestamp: cancelTime,
+    });
 
     await tx.auditLog.create({
       data: {

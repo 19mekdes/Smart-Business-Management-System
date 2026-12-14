@@ -165,8 +165,9 @@ model User {
   sales     Sale[]
   returns   Return[]
   auditLogs AuditLog[]
-  inventoryMovements InventoryMovement[]
-  payments  Payment[]
+  inventoryMovements      InventoryMovement[]
+  payments                Payment[]
+  acknowledgedStockAlerts StockAlert[]        @relation("AcknowledgedStockAlerts")
 
   @@unique([id, shopId])
   @@index([shopId, role])
@@ -577,20 +578,27 @@ model ReturnBatchAllocation {
 // ============================================================================
 
 model StockAlert {
-  id         String      @id @default(uuid()) @db.Uuid
-  shopId     String      @db.Uuid
-  productId  String      @db.Uuid
-  alertType  AlertType
-  message    String      @db.Text
-  status     AlertStatus @default(ACTIVE)
-  createdAt  DateTime    @default(now())
-  resolvedAt DateTime?
+  id                  String      @id @default(uuid()) @db.Uuid
+  shopId              String      @db.Uuid
+  productId           String      @db.Uuid
+  acknowledgedById    String?     @db.Uuid
+  alertType           AlertType
+  message             String      @db.Text
+  quantityAtAlert     Int         @default(0)
+  minimumStockAtAlert Int         @default(0)
+  status              AlertStatus @default(ACTIVE)
+  acknowledgedAt      DateTime?
+  createdAt           DateTime    @default(now())
+  resolvedAt          DateTime?
 
-  shop    Shop    @relation(fields: [shopId], references: [id], onDelete: Restrict)
-  product Product @relation(fields: [productId, shopId], references: [id, shopId], onDelete: Cascade)
+  shop           Shop    @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  product        Product @relation(fields: [productId, shopId], references: [id, shopId], onDelete: Cascade)
+  acknowledgedBy User?   @relation("AcknowledgedStockAlerts", fields: [acknowledgedById, shopId], references: [id, shopId], onDelete: Restrict)
 
   @@index([shopId, status, createdAt])
   @@index([shopId, productId, status])
+  @@index([shopId, alertType, status])
+  @@index([shopId, acknowledgedById])
   @@map("stock_alerts")
 }
 

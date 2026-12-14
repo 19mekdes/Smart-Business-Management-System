@@ -59,6 +59,10 @@
     {
       "name": "Returns",
       "description": "Tenant-scoped customer returns, RESTOCK/DAMAGED disposition handling, FIFO batch restoration, and payment-capped refunds"
+    },
+    {
+      "name": "Stock Alerts",
+      "description": "Tenant-scoped automatic low-stock & out-of-stock alerting, lifecycle tracking (ACTIVE, ACKNOWLEDGED, RESOLVED), and alert summary"
     }
   ],
   "components": {
@@ -1253,6 +1257,98 @@
                 "unitPrice": { "type": "number", "format": "double" },
                 "returnableAmount": { "type": "number", "format": "double" }
               }
+            }
+          }
+        }
+      },
+      "StockAlert": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "shopId": { "type": "string", "format": "uuid" },
+          "productId": { "type": "string", "format": "uuid" },
+          "alertType": { "type": "string", "enum": ["LOW_STOCK", "OUT_OF_STOCK"] },
+          "status": { "type": "string", "enum": ["ACTIVE", "ACKNOWLEDGED", "RESOLVED"] },
+          "message": { "type": "string" },
+          "quantityAtAlert": { "type": "integer", "description": "Inventory quantity when the alert was generated" },
+          "minimumStockAtAlert": { "type": "integer", "description": "Product minimumStock threshold when the alert was generated" },
+          "currentQuantity": { "type": "integer", "description": "Live authoritative Inventory.quantity" },
+          "minimumStock": { "type": "integer", "description": "Current Product.minimumStock threshold" },
+          "acknowledgedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "resolvedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "product": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "name": { "type": "string" },
+              "sku": { "type": "string" },
+              "unit": { "type": "string" },
+              "minimumStock": { "type": "integer" },
+              "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE", "DISCONTINUED"] },
+              "category": {
+                "type": "object",
+                "properties": {
+                  "id": { "type": "string", "format": "uuid" },
+                  "name": { "type": "string" }
+                }
+              }
+            }
+          },
+          "acknowledgedBy": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "fullName": { "type": "string" },
+              "email": { "type": "string" },
+              "role": { "type": "string", "enum": ["OWNER", "MANAGER", "CASHIER"] }
+            }
+          }
+        }
+      },
+      "StockAlertSummary": {
+        "type": "object",
+        "properties": {
+          "activeCount": { "type": "integer" },
+          "acknowledgedCount": { "type": "integer" },
+          "openCount": { "type": "integer" },
+          "resolvedCount": { "type": "integer" },
+          "totalAlertsCount": { "type": "integer" },
+          "openLowStockAlerts": { "type": "integer" },
+          "openOutOfStockAlerts": { "type": "integer" },
+          "lowStockProductsCount": { "type": "integer" },
+          "outOfStockProductsCount": { "type": "integer" }
+        }
+      },
+      "StockAlertProductItem": {
+        "type": "object",
+        "properties": {
+          "productId": { "type": "string", "format": "uuid" },
+          "name": { "type": "string" },
+          "sku": { "type": "string" },
+          "unit": { "type": "string" },
+          "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE", "DISCONTINUED"] },
+          "category": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "name": { "type": "string" }
+            }
+          },
+          "currentQuantity": { "type": "integer" },
+          "minimumStock": { "type": "integer" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "activeAlert": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "alertType": { "type": "string", "enum": ["LOW_STOCK", "OUT_OF_STOCK"] },
+              "status": { "type": "string", "enum": ["ACTIVE", "ACKNOWLEDGED"] },
+              "message": { "type": "string" },
+              "createdAt": { "type": "string", "format": "date-time" },
+              "acknowledgedAt": { "type": "string", "format": "date-time", "nullable": true }
             }
           }
         }
@@ -4269,6 +4365,265 @@
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/stock-alerts": {
+      "get": {
+        "tags": ["Stock Alerts"],
+        "summary": "List and filter stock alerts in the authenticated shop",
+        "description": "Requires JWT Bearer authentication. Accessible to OWNER, MANAGER, and CASHIER. Returns active, acknowledged, and historical resolved alerts strictly scoped by req.user.shopId.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } },
+          { "name": "alertType", "in": "query", "schema": { "type": "string", "enum": ["LOW_STOCK", "OUT_OF_STOCK"] } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["ACTIVE", "ACKNOWLEDGED", "RESOLVED"] } },
+          { "name": "productId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "search", "in": "query", "schema": { "type": "string", "maxLength": 100 }, "description": "Filter by product name, SKU, or alert message" },
+          { "name": "startDate", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "endDate", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "sortBy", "in": "query", "schema": { "type": "string", "enum": ["createdAt", "acknowledgedAt", "resolvedAt", "status", "alertType"], "default": "createdAt" } },
+          { "name": "order", "in": "query", "schema": { "type": "string", "enum": ["asc", "desc"], "default": "desc" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stock alerts retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Stock alerts retrieved successfully." },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "alerts": {
+                          "type": "array",
+                          "items": { "$ref": "#/components/schemas/StockAlert" }
+                        },
+                        "pagination": {
+                          "type": "object",
+                          "properties": {
+                            "page": { "type": "integer" },
+                            "limit": { "type": "integer" },
+                            "total": { "type": "integer" },
+                            "totalPages": { "type": "integer" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/stock-alerts/summary": {
+      "get": {
+        "tags": ["Stock Alerts"],
+        "summary": "Get stock alert and inventory condition counts for the authenticated shop",
+        "description": "Requires JWT Bearer authentication. Accessible to OWNER, MANAGER, and CASHIER.",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Stock alert summary retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Stock alert summary retrieved successfully." },
+                    "data": { "$ref": "#/components/schemas/StockAlertSummary" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/stock-alerts/low-stock": {
+      "get": {
+        "tags": ["Stock Alerts"],
+        "summary": "List products currently in low-stock state (quantity > 0 and quantity <= minimumStock)",
+        "description": "Requires JWT Bearer authentication. Accessible to OWNER, MANAGER, and CASHIER.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } },
+          { "name": "search", "in": "query", "schema": { "type": "string", "maxLength": 100 } },
+          { "name": "categoryId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "sortBy", "in": "query", "schema": { "type": "string", "enum": ["name", "quantity", "minimumStock"], "default": "name" } },
+          { "name": "order", "in": "query", "schema": { "type": "string", "enum": ["asc", "desc"], "default": "asc" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Low-stock products retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Low-stock products retrieved successfully." },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": { "$ref": "#/components/schemas/StockAlertProductItem" }
+                        },
+                        "pagination": {
+                          "type": "object",
+                          "properties": {
+                            "page": { "type": "integer" },
+                            "limit": { "type": "integer" },
+                            "total": { "type": "integer" },
+                            "totalPages": { "type": "integer" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/stock-alerts/out-of-stock": {
+      "get": {
+        "tags": ["Stock Alerts"],
+        "summary": "List products currently out of stock (quantity <= 0)",
+        "description": "Requires JWT Bearer authentication. Accessible to OWNER, MANAGER, and CASHIER.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } },
+          { "name": "search", "in": "query", "schema": { "type": "string", "maxLength": 100 } },
+          { "name": "categoryId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "sortBy", "in": "query", "schema": { "type": "string", "enum": ["name", "quantity", "minimumStock"], "default": "name" } },
+          { "name": "order", "in": "query", "schema": { "type": "string", "enum": ["asc", "desc"], "default": "asc" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Out-of-stock products retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Out-of-stock products retrieved successfully." },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": { "$ref": "#/components/schemas/StockAlertProductItem" }
+                        },
+                        "pagination": {
+                          "type": "object",
+                          "properties": {
+                            "page": { "type": "integer" },
+                            "limit": { "type": "integer" },
+                            "total": { "type": "integer" },
+                            "totalPages": { "type": "integer" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/stock-alerts/{id}": {
+      "get": {
+        "tags": ["Stock Alerts"],
+        "summary": "Get stock alert details by ID",
+        "description": "Requires JWT Bearer authentication. Accessible to OWNER, MANAGER, and CASHIER within the same shop. Cross-tenant access returns 404.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stock alert retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Stock alert retrieved successfully." },
+                    "data": { "$ref": "#/components/schemas/StockAlert" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/stock-alerts/{id}/acknowledge": {
+      "patch": {
+        "tags": ["Stock Alerts"],
+        "summary": "Acknowledge an active stock alert",
+        "description": "Requires JWT Bearer authentication. Restricted to OWNER and MANAGER (CASHIER returns 403). Transitions ACTIVE -> ACKNOWLEDGED without modifying inventory. Already acknowledged or resolved alerts return 409.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stock alert acknowledged successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Stock alert acknowledged successfully." },
+                    "data": { "$ref": "#/components/schemas/StockAlert" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
           "500": { "$ref": "#/components/responses/InternalServerError" }
         }
       }

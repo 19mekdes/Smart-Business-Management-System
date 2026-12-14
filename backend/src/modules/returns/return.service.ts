@@ -12,6 +12,7 @@ import {
   UserRole,
 } from '../../generated/prisma/client';
 import { AppError } from '../../middlewares/error.middleware';
+import { syncStockAlertsForProducts } from '../alerts/alert.service';
 import type { JwtUserPayload } from '../auth/auth.types';
 import type { CreateReturnInput, ListReturnsQuery } from './return.validation';
 
@@ -862,6 +863,16 @@ export async function createReturn(
           notes: `Restocked from return ${returnNumber} (sale ${sale.saleNumber})`,
           movementDate: returnDate,
         },
+      });
+    }
+
+    // 9b. Sync StockAlerts ONLY for RESTOCK products (DAMAGED items never touch sellable inventory or alerts)
+    if (restockProductIds.length > 0) {
+      await syncStockAlertsForProducts(tx, {
+        shopId,
+        productIds: restockProductIds,
+        actorUserId,
+        timestamp: returnDate,
       });
     }
 
