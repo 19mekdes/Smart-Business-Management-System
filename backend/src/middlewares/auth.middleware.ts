@@ -50,7 +50,6 @@ export async function authenticate(
       throw new AppError(403, 'Your shop account is currently inactive or suspended.');
     }
 
-    // Always bind tenant context from the authenticated user's PostgreSQL record
     req.user = {
       userId: user.id,
       shopId: user.shopId,
