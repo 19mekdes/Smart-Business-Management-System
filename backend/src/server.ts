@@ -5,7 +5,6 @@ import { env } from './config/env';
 async function startServer(): Promise<void> {
 
   void env.jwtSecret;
-
   await verifyDatabaseConnection();
   console.log('PostgreSQL database connection verified.');
 
